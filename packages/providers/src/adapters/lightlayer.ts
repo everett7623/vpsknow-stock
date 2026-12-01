@@ -20,8 +20,10 @@ interface CatalogProduct {
   raw: Record<string, unknown>;
 }
 
-const CATALOG_PAGE_URL =
-  process.env.POORVPS_LIGHTLAYER_PAGE_URL?.trim() || 'https://lightlayer.cn/';
+const DEFAULT_CATALOG_PAGE_URLS = [
+  'https://lightlayer.cn/',
+  'https://lightlayer.net/',
+] as const;
 const CATALOG_NAME = 'lightlayer.json';
 const ORDER_BASE = 'https://account.lightlayer.net/';
 const AFFILIATE_ID = '647';
@@ -222,15 +224,28 @@ export class LightLayerAdapter implements ProviderAdapter {
   readonly name = 'LightLayer';
 
   async check(): Promise<StockResult[]> {
-    const catalog = await fetchDiscoveredPoorVpsCatalog(
-      this.name,
-      CATALOG_PAGE_URL,
-      CATALOG_NAME,
-      isOfficialCatalog,
-    );
-    const results = this.parse(catalog);
-    if (results.length === 0) throw new Error('LightLayer returned no parseable VPS products');
-    return results;
+    const overrideUrl = process.env.POORVPS_LIGHTLAYER_PAGE_URL?.trim();
+    const candidateUrls = overrideUrl ? [overrideUrl] : [...DEFAULT_CATALOG_PAGE_URLS];
+    const failures: string[] = [];
+
+    for (const pageUrl of candidateUrls) {
+      try {
+        const catalog = await fetchDiscoveredPoorVpsCatalog(
+          this.name,
+          pageUrl,
+          CATALOG_NAME,
+          isOfficialCatalog,
+        );
+        const results = this.parse(catalog);
+        if (results.length > 0) return results;
+        failures.push(`${pageUrl}: no parseable VPS products`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        failures.push(`${pageUrl}: ${message}`);
+      }
+    }
+
+    throw new Error(`LightLayer returned no parseable VPS products (${failures.join('; ')})`);
   }
 
   parse(catalog: Record<string, unknown>): StockResult[] {

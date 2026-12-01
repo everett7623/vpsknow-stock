@@ -586,17 +586,24 @@ const PROVIDER_NAME_ALIASES: Record<string, string> = {
  * @returns 短链接 slug
  */
 export function generateShortLinkSlug(providerSlug: string, productId?: string): string {
+  const cleanProvider = providerSlug
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
   if (productId) {
-    const normalizedProductId = productId.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
-    const providerPrefix = `${providerSlug.toLowerCase()}-`;
+    const normalizedProductId = productId
+      .replace(/[^a-z0-9]+/gi, '-')
+      .replace(/^-+|-+$/g, '')
+      .toLowerCase();
+    const providerPrefix = `${cleanProvider}-`;
 
     // Adapter 的 productId 可能已包含 provider 前缀，避免生成 provider-provider-product。
     return normalizedProductId.startsWith(providerPrefix)
       ? normalizedProductId
-      : `${providerSlug}-${normalizedProductId}`;
+      : `${cleanProvider}-${normalizedProductId}`;
   }
   // Provider 级别: provider (例: buyvm)
-  return providerSlug;
+  return cleanProvider;
 }
 
 /**

@@ -2,7 +2,7 @@
 # 环境配置验证脚本
 # 用于检查生产部署前所有必需的环境变量和配置
 
-set -e
+set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
@@ -174,7 +174,13 @@ main() {
     # 1. 基础设施检查
     print_section "基础设施"
     check_command "docker" "Docker"
-    check_command "docker-compose" "Docker Compose"
+    ((TOTAL_CHECKS++))
+    print_check "Docker Compose v2"
+    if docker compose version >/dev/null 2>&1; then
+        print_pass
+    else
+        print_fail "docker compose 不可用"
+    fi
     check_command "git" "Git"
     check_command "node" "Node.js"
     check_command "pnpm" "pnpm"
@@ -188,11 +194,19 @@ main() {
     check_env_var "REDIS_URL" "required"
     check_env_var "TELEGRAM_BOT_TOKEN" "required"
     check_env_var "TELEGRAM_OFFERS_CHANNEL_ID" "required"
-    check_env_var "TELEGRAM_ADMIN_CHAT_ID" "required"
     check_env_var "SITE_DOMAIN" "required"
     check_env_var "NEXT_PUBLIC_SITE_URL" "required"
+    check_env_var "ADMIN_DASHBOARD_USER" "required"
     check_env_var "ADMIN_DASHBOARD_TOKEN" "required"
     check_env_var "AFFILIATE_BASE_URL" "required"
+
+    ((TOTAL_CHECKS++))
+    print_check "管理员用户名不能为 admin"
+    if [ -n "${ADMIN_DASHBOARD_USER:-}" ] && [ "${ADMIN_DASHBOARD_USER,,}" != "admin" ]; then
+        print_pass
+    else
+        print_fail "ADMIN_DASHBOARD_USER 未设置或使用了不安全的默认用户名 admin"
+    fi
 
     # 3. 可选环境变量检查
     print_section "可选环境变量"

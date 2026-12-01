@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { allowedOfferSourceUrl, listRegions } from '@vpsknow/shared';
 import {
   getOfferFilterOptions,
@@ -9,9 +10,28 @@ import {
 import { getDictionary } from '@/lib/i18n/get-locale';
 import type { Locale } from '@/lib/i18n/config';
 import { intlLocale } from '@/lib/i18n/config';
-import { formatRelativeTime } from '@/lib/utils';
+import { categoryLabel } from '@/lib/plan-tags';
+import {
+  formatBillingCycleLabel,
+  formatRegionLabel,
+  formatRelativeTime,
+} from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, dictionary } = await getDictionary();
+  const title =
+    locale === 'zh'
+      ? `${dictionary.offers.title} | VPSKnow Stock`
+      : `${dictionary.offers.title} | VPSKnow Stock`;
+  return {
+    title,
+    description: dictionary.offers.subtitle,
+    alternates: { canonical: '/offers' },
+    openGraph: { title, description: dictionary.offers.subtitle },
+  };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -29,6 +49,7 @@ function priceCents(value: string | undefined): number | undefined {
 function offerFilters(searchParams: SearchParams): OfferFilters {
   const sort = firstValue(searchParams.sort);
   const region = firstValue(searchParams.region);
+  const query = firstValue(searchParams.q)?.trim();
   return {
     provider: firstValue(searchParams.provider),
     category: firstValue(searchParams.category),
@@ -39,22 +60,25 @@ function offerFilters(searchParams: SearchParams): OfferFilters {
     limitedOnly: firstValue(searchParams.limited) === '1' ? true : undefined,
     minPriceCents: priceCents(firstValue(searchParams.minPrice)),
     maxPriceCents: priceCents(firstValue(searchParams.maxPrice)),
+    query: query || undefined,
     sort: sort === 'price_asc' || sort === 'price_desc' || sort === 'newest' ? sort : 'newest',
   };
 }
 
-function formatPrice(
-  priceCents: number | null,
+function formatOfferPrice(
+  priceCentsValue: number | null,
   priceText: string | null,
   currency: string | null,
   billingCycle: string | null,
   unavailable: string,
+  locale: Locale,
 ): string {
+  const cycleSuffix = billingCycle ? ` / ${formatBillingCycleLabel(billingCycle, locale)}` : '';
   if (priceText?.trim()) {
-    return `${priceText.trim()}${billingCycle ? ` / ${billingCycle}` : ''}`;
+    return `${priceText.trim()}${cycleSuffix}`;
   }
-  if (priceCents === null || !currency) return unavailable;
-  return `${currency} ${(priceCents / 100).toFixed(2)}${billingCycle ? ` / ${billingCycle}` : ''}`;
+  if (priceCentsValue === null || !currency) return unavailable;
+  return `${currency} ${(priceCentsValue / 100).toFixed(2)}${cycleSuffix}`;
 }
 
 function formatPostedAt(
@@ -66,15 +90,11 @@ function formatPostedAt(
   return `${formatRelativeTime(value, Date.now(), locale)} (${value.toLocaleDateString(intlLocale(locale), { month: 'short', day: 'numeric', year: 'numeric' })})`;
 }
 
-function label(value: string): string {
-  return value.replace(/[-_]/g, ' ');
-}
-
 export default async function OffersPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
-}) {
+}): Promise<React.JSX.Element> {
   const filters = offerFilters(await searchParams);
   const [{ locale, dictionary }, offers, options] = await Promise.all([
     getDictionary(),
@@ -84,6 +104,7 @@ export default async function OffersPage({
   const t = dictionary.offers;
   const minPrice = filters.minPriceCents === undefined ? '' : (filters.minPriceCents / 100).toString();
   const maxPrice = filters.maxPriceCents === undefined ? '' : (filters.maxPriceCents / 100).toString();
+  const formKey = JSON.stringify(filters);
 
   return (
     <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
@@ -96,67 +117,92 @@ export default async function OffersPage({
           </div>
         </header>
 
-        <form method="get" className="grid gap-3 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+        <form
+          key={formKey}
+          method="get"
+          className="grid gap-3 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5"
+        >
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {locale === 'zh' ? '关键词搜索' : 'Search'}
+            <input
+              name="q"
+              defaultValue={filters.query || ''}
+              placeholder={locale === 'zh' ? '标题、商家或配置关键词...' : 'Title, provider, specs...'}
+              className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+          </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.provider}
-            <select name="provider" defaultValue={filters.provider || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="provider" defaultValue={filters.provider || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.allProviders}</option>
               {options.providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.category}
-            <select name="category" defaultValue={filters.category || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="category" defaultValue={filters.category || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.allCategories}</option>
-              {options.categories.map((category) => <option key={category} value={category}>{label(category)}</option>)}
+              {options.categories.map((category) => (
+                <option key={category} value={category}>
+                  {categoryLabel(category, dictionary.category)}
+                </option>
+              ))}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.region}
-            <select name="region" defaultValue={filters.region || 'all'} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="region" defaultValue={filters.region || 'all'} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="all">{t.allRegions}</option>
-              {listRegions().map((region) => <option key={region} value={region}>{region}</option>)}
+              {listRegions().map((region) => (
+                <option key={region} value={region}>
+                  {formatRegionLabel(region, locale)}
+                </option>
+              ))}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.location}
-            <select name="location" defaultValue={filters.location || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="location" defaultValue={filters.location || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.allLocations}</option>
               {options.locations.map((location) => <option key={location} value={location}>{location}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.billing}
-            <select name="billing" defaultValue={filters.billingCycle || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="billing" defaultValue={filters.billingCycle || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.allBilling}</option>
-              {options.billingCycles.map((billingCycle) => <option key={billingCycle} value={billingCycle}>{label(billingCycle)}</option>)}
+              {options.billingCycles.map((billingCycle) => (
+                <option key={billingCycle} value={billingCycle}>
+                  {formatBillingCycleLabel(billingCycle, locale)}
+                </option>
+              ))}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.network}
-            <select name="ipv4" defaultValue={filters.ipv4 ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="ipv4" defaultValue={filters.ipv4 ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.anyNetwork}</option>
               <option value="1">{t.ipv4Included}</option>
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.availability}
-            <select name="limited" defaultValue={filters.limitedOnly ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="limited" defaultValue={filters.limitedOnly ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="">{t.anyStock}</option>
               <option value="1">{t.limitedOnly}</option>
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.minPrice}
-            <input name="minPrice" type="number" min="0" max={maxPrice || undefined} step="0.01" defaultValue={minPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-accent" />
+            <input name="minPrice" type="number" min="0" max={maxPrice || undefined} step="0.01" defaultValue={minPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.maxPrice}
-            <input name="maxPrice" type="number" min={minPrice || '0'} step="0.01" defaultValue={maxPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-accent" />
+            <input name="maxPrice" type="number" min={minPrice || '0'} step="0.01" defaultValue={maxPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.sort}
-            <select name="sort" defaultValue={filters.sort || 'newest'} className="h-10 border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-accent">
+            <select name="sort" defaultValue={filters.sort || 'newest'} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <option value="newest">{t.newest}</option>
               <option value="price_asc">{t.priceAsc}</option>
               <option value="price_desc">{t.priceDesc}</option>
@@ -182,16 +228,23 @@ export default async function OffersPage({
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {offers.map((offer) => (
-              <article key={offer.id} className="border border-border bg-card p-5">
-                <div className="mb-3 flex items-center justify-between gap-3">
+              <article key={offer.id} className="rounded-lg border border-border bg-card p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
                     {offer.provider || t.offerFallback}
                   </span>
-                  {offer.isLimitedStock && (
-                    <span className="bg-orange-100 px-2 py-1 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-                      {dictionary.offerTag.limitedBadge}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {offer.couponCode && (
+                      <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        {locale === 'zh' ? '优惠码' : 'Code'}: {offer.couponCode}
+                      </span>
+                    )}
+                    {offer.isLimitedStock && (
+                      <span className="rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+                        {dictionary.offerTag.limitedBadge}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <h2 className="text-lg font-semibold text-foreground">{offer.title}</h2>
                 <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
@@ -201,12 +254,13 @@ export default async function OffersPage({
                   <div>
                     <p className="text-xs text-muted-foreground/80">{t.price}</p>
                     <p className="font-mono text-stock">
-                      {formatPrice(
+                      {formatOfferPrice(
                         offer.priceCents,
                         offer.priceText,
                         offer.currency,
                         offer.billingCycle,
                         t.priceUnavailable,
+                        locale,
                       )}
                     </p>
                   </div>
@@ -235,7 +289,12 @@ export default async function OffersPage({
                     {(() => {
                       const orderUrl = getOfferOrderUrl(offer.provider, offer.orderUrl);
                       return orderUrl ? (
-                        <a href={orderUrl} target="_blank" rel="noreferrer" className="text-stock hover:text-stock">
+                        <a
+                          href={orderUrl}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow sponsored"
+                          className="font-medium text-stock hover:text-stock-strong"
+                        >
                           {dictionary.common.order}
                         </a>
                       ) : null;
@@ -243,7 +302,7 @@ export default async function OffersPage({
                     {(() => {
                       const sourceUrl = allowedOfferSourceUrl(offer.threadUrl);
                       return sourceUrl ? (
-                        <a href={sourceUrl} target="_blank" rel="noreferrer" className="text-foreground/80 hover:text-foreground">
+                        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-foreground">
                           {dictionary.common.source}
                         </a>
                       ) : null;

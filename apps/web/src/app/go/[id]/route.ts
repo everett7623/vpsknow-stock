@@ -11,11 +11,14 @@ import { NextRequest, NextResponse } from 'next/server';
  * - 服务器端重定向，用户看不到中间的 affiliate 链接
  * - 记录累计 clicks + 单次 AffiliateClick 事件（供 admin 分时段统计）
  * - Slug 格式校验 + 仅允许 http(s) 目标，防止路径注入与开放重定向
+ * - HEAD 请求与常见爬虫/预览 UA 不计入点击，避免监控探活或爬虫污染统计
  */
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 const MAX_SLUG_LENGTH = 200;
 const MAX_META_LENGTH = 300;
+const AUTOMATED_UA_PATTERN =
+  /bot|crawler|spider|slurp|mediapartners|headless|curl|wget|python-requests|go-http-client|telegrambot|facebookexternalhit|twitterbot|whatsapp|slackbot|discordbot|preview|uptime|monitor/i;
 
 function isSafeRedirectTarget(targetUrl: string): boolean {
   try {
@@ -31,6 +34,11 @@ function truncateMeta(value: string | null): string | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
   return trimmed.length > MAX_META_LENGTH ? `${trimmed.slice(0, MAX_META_LENGTH)}…` : trimmed;
+}
+
+function isAutomatedRequest(userAgent: string | null): boolean {
+  if (!userAgent) return false;
+  return AUTOMATED_UA_PATTERN.test(userAgent);
 }
 
 async function recordClick(input: {
@@ -59,10 +67,11 @@ async function recordClick(input: {
   ]);
 }
 
-export async function GET(
+async function resolveRedirect(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
-) {
+  shouldRecordClick: boolean,
+): Promise<NextResponse> {
   const { id } = await context.params;
 
   if (!id || id.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(id)) {
@@ -85,13 +94,15 @@ export async function GET(
     const referer = truncateMeta(request.headers.get('referer'));
     const userAgent = truncateMeta(request.headers.get('user-agent'));
 
-    // Fire-and-forget so redirect latency stays low; failures are logged only.
-    void recordClick({
-      linkId: link.id,
-      slug: id,
-      referer,
-      userAgent,
-    }).catch((err) => console.error('Failed to record short-link click:', err));
+    if (shouldRecordClick && !isAutomatedRequest(userAgent)) {
+      // Fire-and-forget so redirect latency stays low; failures are logged only.
+      void recordClick({
+        linkId: link.id,
+        slug: id,
+        referer,
+        userAgent,
+      }).catch((err) => console.error('Failed to record short-link click:', err));
+    }
 
     // Do not cache redirects — cached 302s would under-count clicks.
     return NextResponse.redirect(link.targetUrl, {
@@ -99,10 +110,25 @@ export async function GET(
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate',
         'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow',
       },
     });
   } catch (error) {
     console.error('Error processing short link:', error);
     return new NextResponse('Internal server error', { status: 500 });
   }
+}
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  return resolveRedirect(request, context, true);
+}
+
+export async function HEAD(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  return resolveRedirect(request, context, false);
 }

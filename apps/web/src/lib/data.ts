@@ -1,5 +1,10 @@
+import { cache } from 'react';
 import { prisma, Prisma } from '@vpsknow/database';
-import { buildStockGoUrl, resolveAffiliateProviderSlug, resolveRegion } from '@vpsknow/shared';
+import {
+  generateShortLinkSlug,
+  resolveAffiliateProviderSlug,
+  resolveRegion,
+} from '@vpsknow/shared';
 
 const providerInclude = {
   products: { orderBy: { priceCents: 'asc' as const } },
@@ -45,29 +50,26 @@ export async function getProviders(): Promise<ProviderWithProducts[]> {
   });
 }
 
-export async function getProviderBySlug(
-  slug: string,
-): Promise<ProviderWithProducts | null> {
+export const getProviderBySlug = cache(async (slug: string): Promise<ProviderWithProducts | null> => {
   if (!hasDatabase) return null;
   return prisma.provider.findFirst({
     where: { slug, isActive: true },
     include: providerInclude,
   });
-}
+});
 
-export async function getProductDetail(
-  providerSlug: string,
-  productId: string,
-): Promise<ProductDetail | null> {
-  if (!hasDatabase) return null;
-  return prisma.product.findFirst({
-    where: {
-      productId,
-      provider: { slug: providerSlug, isActive: true },
-    },
-    include: productDetailInclude,
-  });
-}
+export const getProductDetail = cache(
+  async (providerSlug: string, productId: string): Promise<ProductDetail | null> => {
+    if (!hasDatabase) return null;
+    return prisma.product.findFirst({
+      where: {
+        productId,
+        provider: { slug: providerSlug, isActive: true },
+      },
+      include: productDetailInclude,
+    });
+  },
+);
 
 export async function getLatestRestocks(
   limit = 10,
@@ -104,7 +106,10 @@ export async function getRecentStockEvents(
 ): Promise<StockEventWithProduct[]> {
   if (!hasDatabase) return [];
   return prisma.stockEvent.findMany({
-    where: { product: { provider: { isActive: true } } },
+    where: {
+      eventType: { in: ['restock', 'sold_out'] },
+      product: { provider: { isActive: true } },
+    },
     take: limit,
     orderBy: { detectedAt: 'desc' },
     include: stockEventInclude,
@@ -148,6 +153,7 @@ export interface OfferFilters {
   limitedOnly?: boolean;
   minPriceCents?: number;
   maxPriceCents?: number;
+  query?: string;
   sort?: OfferSort;
 }
 
@@ -160,6 +166,7 @@ export interface OfferFilterOptions {
 
 function offerWhere(filters: OfferFilters): Prisma.OfferWhereInput {
   const hasPriceFilter = filters.minPriceCents !== undefined || filters.maxPriceCents !== undefined;
+  const query = filters.query?.trim();
 
   return {
     confidence: { gte: 0.6 },
@@ -169,12 +176,23 @@ function offerWhere(filters: OfferFilters): Prisma.OfferWhereInput {
     ...(filters.billingCycle ? { billingCycle: filters.billingCycle } : {}),
     ...(filters.ipv4 === true ? { ipv4: true } : {}),
     ...(filters.limitedOnly ? { isLimitedStock: true } : {}),
-    ...(hasPriceFilter ? {
-      priceCents: {
-        ...(filters.minPriceCents !== undefined ? { gte: filters.minPriceCents } : {}),
-        ...(filters.maxPriceCents !== undefined ? { lte: filters.maxPriceCents } : {}),
-      },
-    } : {}),
+    ...(query
+      ? {
+          OR: [
+            { title: { contains: query, mode: 'insensitive' } },
+            { provider: { contains: query, mode: 'insensitive' } },
+            { body: { contains: query, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+    ...(hasPriceFilter
+      ? {
+          priceCents: {
+            ...(filters.minPriceCents !== undefined ? { gte: filters.minPriceCents } : {}),
+            ...(filters.maxPriceCents !== undefined ? { lte: filters.maxPriceCents } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -187,9 +205,9 @@ function offerMatchesRegion(
 }
 
 function offerOrderBy(sort: OfferSort | undefined): Prisma.OfferOrderByWithRelationInput {
-  if (sort === 'price_asc') return { priceCents: 'asc' };
-  if (sort === 'price_desc') return { priceCents: 'desc' };
-  return { postedAt: 'desc' };
+  if (sort === 'price_asc') return { priceCents: { sort: 'asc', nulls: 'last' } };
+  if (sort === 'price_desc') return { priceCents: { sort: 'desc', nulls: 'last' } };
+  return { postedAt: { sort: 'desc', nulls: 'last' } };
 }
 
 export async function getOffers(filters: OfferFilters = {}, limit = 60) {
@@ -224,10 +242,12 @@ export async function getOfferFilterOptions(): Promise<OfferFilterOptions> {
       select: { category: true },
       distinct: ['category'],
     }),
-    prisma.offer.findMany({
-      where: eligible,
-      select: { locations: true },
-    }),
+    prisma.$queryRaw<Array<{ location: string }>>(Prisma.sql`
+      SELECT DISTINCT unnest(locations) AS location
+      FROM offers
+      WHERE confidence >= 0.6
+      ORDER BY location ASC
+    `),
     prisma.offer.findMany({
       where: { ...eligible, billingCycle: { not: null } },
       select: { billingCycle: true },
@@ -237,97 +257,103 @@ export async function getOfferFilterOptions(): Promise<OfferFilterOptions> {
   const values = <T>(items: T[]): T[] => [...new Set(items)].sort();
 
   return {
-    providers: values(providerRows.flatMap((offer) => offer.provider ? [offer.provider] : [])),
-    categories: values(categoryRows.flatMap((offer) => offer.category ? [offer.category] : [])),
-    locations: values(locationRows.flatMap((offer) => offer.locations)),
-    billingCycles: values(billingRows.flatMap((offer) => offer.billingCycle ? [offer.billingCycle] : [])),
+    providers: values(providerRows.flatMap((offer) => (offer.provider ? [offer.provider] : []))),
+    categories: values(categoryRows.flatMap((offer) => (offer.category ? [offer.category] : []))),
+    locations: locationRows.map((row) => row.location).filter(Boolean),
+    billingCycles: values(
+      billingRows.flatMap((offer) => (offer.billingCycle ? [offer.billingCycle] : [])),
+    ),
   };
 }
 
-export async function getStockSummary(): Promise<
-  Array<{
-    id: string;
-    slug: string;
-    name: string;
-    website: string;
-    tier: string;
-    totalProducts: number;
-    /** Live-confirmed in stock (excludes catalog/unknown). */
-    inStockCount: number;
-    unknownCount: number;
-    lastCheckedAt: Date | null;
-  }>
-> {
+export interface ProviderStockSummary {
+  id: string;
+  slug: string;
+  name: string;
+  website: string;
+  tier: string;
+  totalProducts: number;
+  /** Live-confirmed in stock (excludes catalog/unknown). */
+  inStockCount: number;
+  unknownCount: number;
+  lastCheckedAt: Date | null;
+}
+
+export const getStockSummary = cache(async (): Promise<ProviderStockSummary[]> => {
   if (!hasDatabase) return [];
-  const providers = await prisma.provider.findMany({
-    where: { isActive: true },
-    orderBy: { name: 'asc' },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      website: true,
-      tier: true,
-      products: {
-        select: {
-          inStock: true,
-          availabilitySource: true,
-          lastCheckedAt: true,
-        },
-      },
-    },
-  });
 
-  return providers.map((provider) => {
-    let inStockCount = 0;
-    let unknownCount = 0;
-    let lastCheckedAt: Date | null = null;
+  const rows = await prisma.$queryRaw<
+    Array<{
+      id: string;
+      slug: string;
+      name: string;
+      website: string;
+      tier: string;
+      totalProducts: bigint;
+      inStockCount: bigint;
+      unknownCount: bigint;
+      lastCheckedAt: Date | null;
+    }>
+  >(Prisma.sql`
+    SELECT
+      p.id,
+      p.slug,
+      p.name,
+      p.website,
+      p.tier,
+      COUNT(pr.id) AS "totalProducts",
+      COUNT(pr.id) FILTER (WHERE pr."availabilitySource" <> 'catalog' AND pr."inStock" = true) AS "inStockCount",
+      COUNT(pr.id) FILTER (WHERE pr."availabilitySource" = 'catalog') AS "unknownCount",
+      MAX(pr."lastCheckedAt") AS "lastCheckedAt"
+    FROM providers p
+    LEFT JOIN products pr ON pr."providerId" = p.id
+    WHERE p."isActive" = true
+    GROUP BY p.id, p.slug, p.name, p.website, p.tier
+    ORDER BY p.name ASC
+  `);
 
-    for (const product of provider.products) {
-      if (product.availabilitySource === 'catalog') {
-        unknownCount += 1;
-      } else if (product.inStock) {
-        inStockCount += 1;
-      }
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    website: row.website,
+    tier: row.tier,
+    totalProducts: Number(row.totalProducts),
+    inStockCount: Number(row.inStockCount),
+    unknownCount: Number(row.unknownCount),
+    lastCheckedAt: row.lastCheckedAt,
+  }));
+});
 
-      if (product.lastCheckedAt && (!lastCheckedAt || product.lastCheckedAt > lastCheckedAt)) {
-        lastCheckedAt = product.lastCheckedAt;
-      }
-    }
-
-    return {
-      id: provider.id,
-      slug: provider.slug,
-      name: provider.name,
-      website: provider.website,
-      tier: provider.tier,
-      totalProducts: provider.products.length,
-      inStockCount,
-      unknownCount,
-      lastCheckedAt,
-    };
-  });
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Product Order CTA → internal short link (stock.vpsknow.com/go/...).
+ * Product Order CTA → relative internal short link (/go/...).
  * Aff+pid stay server-side in affiliate_links.targetUrl.
  */
 export function getProductOrderUrl(providerSlug: string, productId: string): string {
-  return buildStockGoUrl(providerSlug, productId);
+  return `/go/${generateShortLinkSlug(providerSlug, productId)}`;
 }
 
 /**
  * Provider Official site CTA → /go/{slug} when affiliate is configured,
- * otherwise fall back to the provider website URL.
+ * otherwise fall back to a validated provider website URL.
  */
 export function getProviderSiteUrl(
   providerSlug: string,
   websiteFallback?: string | null,
 ): string {
   const slug = resolveAffiliateProviderSlug(providerSlug);
-  if (slug) return buildStockGoUrl(slug);
-  return websiteFallback?.trim() || '#';
+  if (slug) return `/go/${generateShortLinkSlug(slug)}`;
+  const trimmed = websiteFallback?.trim();
+  return trimmed && isSafeHttpUrl(trimmed) ? trimmed : '#';
 }
 
 /**
@@ -341,5 +367,5 @@ export function getOfferOrderUrl(
   if (!orderUrl) return null;
   const slug = resolveAffiliateProviderSlug(provider);
   if (!slug) return null;
-  return buildStockGoUrl(slug);
+  return `/go/${generateShortLinkSlug(slug)}`;
 }

@@ -40,6 +40,7 @@ const REQUIRED_PROVIDERS = [
   'cloudsilk',
   'bytevirt',
   'zorocloud',
+  'rfchost',
 ] as const;
 
 describe('provider registry', () => {

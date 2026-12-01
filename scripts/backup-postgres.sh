@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.production.yml}"
 BACKUP_DIR="${BACKUP_DIR:-backups}"

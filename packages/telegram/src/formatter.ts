@@ -1,5 +1,25 @@
 import type { StockResult } from '@vpsknow/providers';
-import { allowedOfferSourceUrl, currencyPrefix } from '@vpsknow/shared';
+import {
+  MONITORED_PROVIDERS,
+  allowedOfferSourceUrl,
+  currencyPrefix,
+} from '@vpsknow/shared';
+
+const TELEGRAM_TEXT_LIMIT = 4096;
+
+const PROVIDER_DISPLAY_NAMES = new Map<string, string>([
+  ...MONITORED_PROVIDERS.map((p) => [p.slug.toLowerCase(), p.name] as const),
+  ['vmiss', 'VMISS'],
+]);
+
+function displayProviderName(provider: string): string {
+  return PROVIDER_DISPLAY_NAMES.get(provider.trim().toLowerCase()) ?? provider;
+}
+
+function truncateTelegramText(text: string, maxLength = TELEGRAM_TEXT_LIMIT): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength - 1)}…`;
+}
 
 const MESSAGE_FOOTER = [
   '🌐 stock.vpsknow.com',
@@ -38,7 +58,12 @@ function singleLocationTag(locations: string): string | null {
 }
 
 function formatRam(ramMb: number): string {
-  return ramMb >= 1024 ? `${(ramMb / 1024).toFixed(0)}GB` : `${ramMb}MB`;
+  if (ramMb <= 0) return '?';
+  if (ramMb >= 1024) {
+    const gb = ramMb / 1024;
+    return Number.isInteger(gb) ? `${gb}GB` : `${Number(gb.toFixed(1))}GB`;
+  }
+  return `${ramMb}MB`;
 }
 
 function billingCycleLabel(cycle: StockResult['billingCycle']): string {
@@ -114,28 +139,31 @@ export function formatRestockMessage(
   shortUrl?: string,
   detectedAt: Date = new Date(),
 ): string {
+  const providerName = displayProviderName(result.provider);
   const orderLink = shortUrl || result.orderUrl || '#';
   const detectedAtText = formatBeijingTime(detectedAt);
-  const tags = messageTags(['补货', result.provider, result.location, result.category]);
+  const tags = messageTags(['补货', providerName, result.location, result.category]);
   const line = result.lineType?.trim();
 
-  return [
-    `🟢 补货 · ${result.provider}`,
-    '',
-    `📦 ${result.planName}`,
-    ...(line ? [`• 线路：${line}`] : []),
-    `• 机房：${result.location}`,
-    `• 配置：${formatCompactSpecs(result)}`,
-    `• 价格：${formatPrice(result)}`,
-    '• 状态：有货',
-    ...(result.ipv4 === false ? ['• IPv4：无'] : []),
-    `🔗 购买：${orderLink}`,
-    '',
-    `⏱ 北京时间 ${detectedAtText}`,
-    tags,
-    '',
-    ...MESSAGE_FOOTER,
-  ].join('\n');
+  return truncateTelegramText(
+    [
+      `🟢 补货 · ${providerName}`,
+      '',
+      `📦 ${result.planName}`,
+      ...(line ? [`• 线路：${line}`] : []),
+      `• 机房：${result.location}`,
+      `• 配置：${formatCompactSpecs(result)}`,
+      `• 价格：${formatPrice(result)}`,
+      '• 状态：有货',
+      ...(result.ipv4 === false ? ['• IPv4：无'] : []),
+      `🔗 购买：${orderLink}`,
+      '',
+      `⏱ 北京时间 ${detectedAtText}`,
+      tags,
+      '',
+      ...MESSAGE_FOOTER,
+    ].join('\n'),
+  );
 }
 
 /**
@@ -146,11 +174,15 @@ export function formatSoldOutEditMessage(originalContent: string): string {
     .replace(/^🟢 补货/, '🔴 已售罄')
     .replace('• 状态：有货', '• 状态：已售罄');
 
-  return [
-    '🔴 <b>已售罄</b> · 原补货通知已划掉',
-    '',
-    `<s>${escapeHtml(stripped)}</s>`,
-  ].join('\n');
+  const header = '🔴 <b>已售罄</b> · 原补货通知已划掉\n\n';
+  const escaped = escapeHtml(stripped);
+  const maxInnerLength = TELEGRAM_TEXT_LIMIT - header.length - '<s></s>'.length;
+  const safeBody =
+    escaped.length > maxInnerLength
+      ? `${escaped.slice(0, Math.max(0, maxInnerLength - 1)).replace(/&[^;]*$/, '')}…`
+      : escaped;
+
+  return `${header}<s>${safeBody}</s>`;
 }
 
 export function formatOfferMessage(opts: {
@@ -181,26 +213,40 @@ export function formatOfferMessage(opts: {
       ? '月'
       : /^(yr|year|annually|annual)$/i.test(opts.billing)
         ? '年'
-        : opts.billing;
+        : /^(quarter|quarterly)$/i.test(opts.billing)
+          ? '季'
+          : /^(6 months|semi[- ]?annually)$/i.test(opts.billing)
+            ? '半年'
+            : /^(2 years|biennially)$/i.test(opts.billing)
+              ? '两年'
+              : /^(3 years|triennially)$/i.test(opts.billing)
+                ? '三年'
+                : /^(hour|hourly)$/i.test(opts.billing)
+                  ? '小时'
+                  : /^see original$/i.test(opts.billing)
+                    ? '见原帖'
+                    : opts.billing;
 
-  return [
-    `🔥 新优惠 · ${opts.provider}`,
-    '',
-    `📦 ${opts.title}`,
-    '',
-    `📍 机房：${opts.locations}`,
-    `💰 价格：起 ${opts.price}/${billing}`,
-    `🖥 类型：${opts.category}`,
-    ...(opts.couponCode ? [`🎟 优惠码：${opts.couponCode}`] : []),
-    `🕒 发布：${opts.postedAt}`,
-    '',
-    ...(orderUrl ? [`🔗 购买：${orderUrl}`] : []),
-    ...(sourceUrl ? [`🔗 来源：${sourceUrl}`] : []),
-    '',
-    tags,
-    '',
-    ...MESSAGE_FOOTER,
-  ].join('\n');
+  return truncateTelegramText(
+    [
+      `🔥 新优惠 · ${opts.provider}`,
+      '',
+      `📦 ${opts.title}`,
+      '',
+      `📍 机房：${opts.locations}`,
+      `💰 价格：起 ${opts.price}/${billing}`,
+      `🖥 类型：${opts.category}`,
+      ...(opts.couponCode ? [`🎟 优惠码：${opts.couponCode}`] : []),
+      `🕒 发布：${opts.postedAt}`,
+      '',
+      ...(orderUrl ? [`🔗 购买：${orderUrl}`] : []),
+      ...(sourceUrl ? [`🔗 来源：${sourceUrl}`] : []),
+      '',
+      tags,
+      '',
+      ...MESSAGE_FOOTER,
+    ].join('\n'),
+  );
 }
 
 export type DigestProductLine = {

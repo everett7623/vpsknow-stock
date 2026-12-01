@@ -6,4 +6,8 @@ export {
   formatSoldOutEditMessage,
   type DigestProductLine,
 } from './formatter.js';
-export { editChannelMessage, sendChannelMessage } from './sender.js';
+export {
+  editChannelMessage,
+  isTelegramRecipientUnreachable,
+  sendChannelMessage,
+} from './sender.js';

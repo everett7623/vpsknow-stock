@@ -104,7 +104,7 @@ type FetchHtml = (provider: string, url: string) => Promise<string>;
 
 /** WHMCS cart often lists OS options as product rows — never treat those as VPS plans. */
 const OS_NAME_PLAN_RE =
-  /^(?:Alma(?:Linux)?|Rocky(?:\s*Linux)?|CentOS(?:\s*Stream)?|Debian|Ubuntu(?:\s*LTS)?|Windows(?:\s*Server)?(?:\s*\d+)?|FreeBSD|Fedora|openSUSE|Arch(?:\s*Linux)?|Alpine(?:\s*Linux)?|OpenBSD|NetBSD)(?:\s*[\/|,]\s*(?:Alma(?:Linux)?|Rocky(?:\s*Linux)?|CentOS(?:\s*Stream)?|Debian|Ubuntu(?:\s*LTS)?|Windows(?:\s*Server)?(?:\s*\d+)?|FreeBSD|Fedora|openSUSE|Arch(?:\s*Linux)?|Alpine(?:\s*Linux)?|OpenBSD|NetBSD|\w+))*$/i;
+  /^(?:Alma(?:Linux)?|Rocky(?:\s*Linux)?|CentOS(?:\s*Stream)?|Debian|Ubuntu(?:\s*LTS)?|Windows(?:\s*Server)?(?:\s*\d+)?|FreeBSD|Fedora|openSUSE|Arch(?:\s*Linux)?|Alpine(?:\s*Linux)?|OpenBSD|NetBSD)(?:\s*[/|,]\s*(?:Alma(?:Linux)?|Rocky(?:\s*Linux)?|CentOS(?:\s*Stream)?|Debian|Ubuntu(?:\s*LTS)?|Windows(?:\s*Server)?(?:\s*\d+)?|FreeBSD|Fedora|openSUSE|Arch(?:\s*Linux)?|Alpine(?:\s*Linux)?|OpenBSD|NetBSD|\w+))*$/i;
 
 function isOsNamePlan(planName: string): boolean {
   const normalized = planName.replace(/\s+/g, ' ').trim();

@@ -21,6 +21,9 @@ describe('data retention', () => {
     const now = new Date('2026-07-28T00:00:00.000Z');
     await expect(runDataRetention(now)).resolves.toEqual({
       stockChecksDeleted: 42,
+      offerDeliveriesDeleted: 0,
+      telegramMessagesDeleted: 0,
+      affiliateClicksDeleted: 0,
       cutoff: new Date('2026-06-28T00:00:00.000Z'),
     });
     expect(databaseMocks.stockCheckDeleteMany).toHaveBeenCalledWith({

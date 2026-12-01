@@ -27,6 +27,7 @@ const databaseMocks = vi.hoisted(() => ({
 const telegramMocks = vi.hoisted(() => ({
   formatRestockMessage: vi.fn(),
   sendChannelMessage: vi.fn(),
+  isTelegramRecipientUnreachable: vi.fn(() => false),
 }));
 
 vi.mock('@vpsknow/database', () => ({
@@ -107,13 +108,58 @@ describe('subscriber notification matching', () => {
     }, result)).toBe(false);
   });
 
-  it('does not compare non-USD prices against a USD limit', () => {
+  it('normalizes non-USD currencies and billing cycles against a monthly USD limit', () => {
     expect(matchesRestockSubscription({
       providers: [],
       regions: [],
       categories: [],
       maxPriceCents: 10_000,
-    }, { ...result, currency: 'EUR' })).toBe(false);
+    }, { ...result, currency: 'EUR' })).toBe(true);
+    expect(matchesRestockSubscription({
+      providers: [],
+      regions: [],
+      categories: [],
+      maxPriceCents: 500,
+    }, { ...result, price: 4999, billingCycle: 'annually', currency: 'USD' })).toBe(true);
+    expect(matchesRestockSubscription({
+      providers: [],
+      regions: [],
+      categories: [],
+      maxPriceCents: 10_000,
+    }, { ...result, currency: 'XYZ' })).toBe(false);
+  });
+
+  it('does not leak Other-region locations or location-less offers to specific region filters', () => {
+    expect(matchesRestockSubscription({
+      providers: [],
+      regions: ['Asia'],
+      categories: [],
+      maxPriceCents: null,
+    }, { ...result, location: 'Unknown Planet' })).toBe(false);
+    expect(matchesOfferSubscription({
+      providers: [],
+      regions: ['Asia'],
+      categories: [],
+      maxPriceCents: null,
+    }, {
+      provider: 'GreenCloud',
+      locations: [],
+      category: 'vps',
+      priceCents: 500,
+      currency: 'USD',
+    })).toBe(false);
+    expect(matchesOfferSubscription({
+      providers: ['greencloudvps'],
+      regions: ['Asia'],
+      categories: [],
+      maxPriceCents: null,
+    }, {
+      provider: 'GreenCloud',
+      locations: ['Tokyo'],
+      category: 'vps',
+      priceCents: 500,
+      currency: 'USD',
+    })).toBe(true);
   });
 
   it('matches coarse and legacy region filters against free-text locations', () => {
@@ -305,7 +351,7 @@ describe('offer subscriber delivery', () => {
 
     expect(databaseMocks.offerSubscriberDelivery.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        take: 5,
+        take: 25,
         orderBy: { nextAttemptAt: 'asc' },
         include: { subscription: true },
       }),

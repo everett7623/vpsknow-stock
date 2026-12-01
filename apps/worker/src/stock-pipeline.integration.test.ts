@@ -91,14 +91,14 @@ describe('stock pipeline integration', () => {
     const html = readFileSync(
       join(__dirname, '../../../packages/providers/src/adapters/__tests__/fixtures/buyvm.html'),
       'utf8',
-    );
+    ).replace('0 Available', '5 Available');
     const [result] = new BuyVMAdapter().parseGroup(html, 'Las Vegas', 'KVM Slices - Las Vegas');
     expect(result).toMatchObject({
       provider: 'buyvm',
-      productId: 'buyvm-slice-1024-las-vegas',
-      planName: 'Slice 1024',
+      productId: 'buyvm-1439',
+      planName: 'LV RYZEN KVM 512MB',
       inStock: true,
-      orderUrl: 'https://my.frantech.ca/cart.php?a=add&pid=1024',
+      orderUrl: 'https://my.frantech.ca/cart.php?a=add&pid=1439',
     });
 
     const logger = pino({ enabled: false });
@@ -115,21 +115,22 @@ describe('stock pipeline integration', () => {
     expect(databaseMocks.stockCheckCreate).toHaveBeenCalledTimes(2);
     expect(databaseMocks.stockEventCreate).toHaveBeenCalledOnce();
     expect(databaseMocks.affiliateLinkUpsert).toHaveBeenCalledWith({
-      where: { slug: 'buyvm-slice-1024-las-vegas' },
+      where: { slug: 'buyvm-1439' },
       update: {
-        targetUrl: 'https://my.frantech.ca/aff.php?aff=6836&pid=1024',
-        shortUrl: 'https://stock.vpsknow.com/go/buyvm-slice-1024-las-vegas',
+        targetUrl: 'https://my.frantech.ca/aff.php?aff=6836&pid=1439',
+        shortUrl: 'https://stock.vpsknow.com/go/buyvm-1439',
       },
       create: {
         providerId: 'provider-buyvm',
-        slug: 'buyvm-slice-1024-las-vegas',
-        targetUrl: 'https://my.frantech.ca/aff.php?aff=6836&pid=1024',
-        shortUrl: 'https://stock.vpsknow.com/go/buyvm-slice-1024-las-vegas',
+        slug: 'buyvm-1439',
+        targetUrl: 'https://my.frantech.ca/aff.php?aff=6836&pid=1439',
+        shortUrl: 'https://stock.vpsknow.com/go/buyvm-1439',
       },
     });
     expect(telegramMocks.sendChannelMessage).toHaveBeenCalledWith(
       '@vpsknow_offers',
       'formatted BuyVM restock',
+      { disableWebPagePreview: true },
     );
     expect(databaseMocks.stockEventUpdate).toHaveBeenCalledWith({
       where: { id: 'event-restock' },

@@ -20,10 +20,13 @@ import {
 import {
   botSubscribeUrl,
   formatBandwidth,
+  formatBillingCycleLabel,
   formatDate,
   formatIpv4,
   formatMonthlyEquivalent,
   formatPrice,
+  formatRam,
+  formatRegionLabel,
   formatRelativeTime,
   monthlyEquivalentCents,
   resolveStockAvailability,
@@ -116,6 +119,15 @@ interface SearchParams {
   q?: string;
   sort?: string;
   mode?: string;
+  page?: string;
+}
+
+const PAGE_SIZE = 50;
+
+function parsePage(value: string | undefined): number {
+  if (!value) return 1;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
 }
 
 function parseStock(value: string | undefined): StockFilter {
@@ -172,7 +184,11 @@ function matchesDiskType(storageType: string | null | undefined, disk: string): 
 function buildQuery(params: Record<string, string | undefined>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (value && value !== 'all' && value !== 'price_asc') search.set(key, value);
+    if (!value) continue;
+    if (key !== 'q' && value === 'all') continue;
+    if (key === 'sort' && value === 'price_asc') continue;
+    if (key === 'page' && value === '1') continue;
+    search.set(key, value);
   }
   const query = search.toString();
   return query ? `?${query}` : '';
@@ -241,7 +257,7 @@ function filterProducts<T extends ProviderWithProducts['products'][number]>(
     if (!matchesNumeric(product.ramMb ?? 0, ramMinMb, specsMode)) return false;
     if (!matchesNumeric(product.storageGb ?? 0, storageMinGb, specsMode)) return false;
     if (!matchesDiskType(product.storageType, diskType)) return false;
-    if (specsMode === 'exact') {
+    if (specsMode === 'exact' && (bandwidthMinTb === null || bandwidthMinTb < 100)) {
       if (!matchesNumeric(product.bandwidthTb ?? 0, bandwidthMinTb, specsMode)) return false;
     } else if (!matchesBandwidthMin(product.bandwidthTb, product.bandwidthLabel, bandwidthMinTb)) {
       return false;
@@ -284,8 +300,10 @@ function filterProducts<T extends ProviderWithProducts['products'][number]>(
 
     if (sort === 'name') return a.planName.localeCompare(b.planName);
 
-    const offerDelta = planOfferRank(a.planName, a.productId) - planOfferRank(b.planName, b.productId);
-    if (offerDelta !== 0) return offerDelta;
+    if (sort === 'price_asc') {
+      const offerDelta = planOfferRank(a.planName, a.productId) - planOfferRank(b.planName, b.productId);
+      if (offerDelta !== 0) return offerDelta;
+    }
 
     const left = monthlyEquivalentCents(a);
     const right = monthlyEquivalentCents(b);
@@ -458,6 +476,13 @@ export default async function ProvidersPage({
     sort: sort === 'price_asc' ? undefined : sort,
     mode: specsMode === 'minimum' ? undefined : specsMode,
   };
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const currentPage = Math.min(parsePage(params.page), totalPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pagedProducts = products.slice(pageStart, pageStart + PAGE_SIZE);
+  const formKey = JSON.stringify(sharedParams);
+  const priceFilterIgnored =
+    currency === 'all' && (minPriceCents !== undefined || maxPriceCents !== undefined);
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -582,6 +607,7 @@ export default async function ProvidersPage({
               </header>
 
               <form
+                key={formKey}
                 method="get"
                 className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
               >
@@ -620,7 +646,7 @@ export default async function ProvidersPage({
                     <option value="all">{t.allRegions}</option>
                     {listRegions().map((item) => (
                       <option key={item} value={item}>
-                        {item}
+                        {formatRegionLabel(item, locale)}
                       </option>
                     ))}
                   </select>
@@ -763,7 +789,7 @@ export default async function ProvidersPage({
                     <option value="all">{t.allCycles}</option>
                     {billingCycles.map((item) => (
                       <option key={item} value={item}>
-                        {item}
+                        {formatBillingCycleLabel(item, locale)}
                       </option>
                     ))}
                   </select>
@@ -855,17 +881,29 @@ export default async function ProvidersPage({
                   >
                     {dictionary.common.reset}
                   </Link>
-                  <span className="pb-2 text-xs text-muted-foreground/80">{products.length} {t.shown}</span>
+                  <span className="pb-2 text-xs text-muted-foreground/80">
+                    {products.length} {t.shown}
+                    {totalPages > 1
+                      ? ` · ${locale === 'zh' ? `第 ${currentPage}/${totalPages} 页` : `Page ${currentPage}/${totalPages}`}`
+                      : ''}
+                  </span>
                 </div>
+                {priceFilterIgnored && (
+                  <p className="sm:col-span-2 lg:col-span-3 xl:col-span-4 2xl:col-span-5 text-xs text-warning">
+                    {locale === 'zh'
+                      ? '提示：请先选择具体币种（如 USD / CNY / EUR）后再按价格区间筛选。'
+                      : 'Note: Choose a specific currency (e.g. USD / EUR / CNY) to apply min/max monthly price filters.'}
+                  </p>
+                )}
               </form>
 
               <div className="space-y-3 md:hidden">
-                {products.length === 0 ? (
+                {pagedProducts.length === 0 ? (
                   <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground/80">
                     {t.noMatch}
                   </p>
                 ) : (
-                  products.map((product) => {
+                  pagedProducts.map((product) => {
                     const productProvider = productProviders.get(product.id);
                     if (!productProvider) return null;
                     const tag = detectPlanOfferTag(product.planName, product.productId);
@@ -873,11 +911,7 @@ export default async function ProvidersPage({
                       product.inStock,
                       product.availabilitySource,
                     );
-                    const ramLabel = product.ramMb
-                      ? `${product.ramMb >= 1024 ? product.ramMb / 1024 : product.ramMb} ${
-                          product.ramMb >= 1024 ? 'GB' : 'MB'
-                        }`
-                      : dictionary.common.na;
+                    const ramLabel = formatRam(product.ramMb, dictionary.common.na);
                     const storageLabel = product.storageGb
                       ? `${product.storageGb} GB ${product.storageType || ''}`.trim()
                       : dictionary.common.na;
@@ -936,10 +970,10 @@ export default async function ProvidersPage({
                           <div className="flex items-center gap-2">
                             <OfferBadge tag={tag} offerTag={dictionary.offerTag} />
                             <span className="font-mono text-stock">
-                              {formatMonthlyEquivalent(product)}
+                              {formatMonthlyEquivalent(product, locale)}
                               {product.billingCycle !== 'monthly' && (
                                 <span className="ml-1 text-muted-foreground/70">
-                                  ({formatPrice(product)} {product.currency} {dictionary.common.billed})
+                                  ({formatPrice(product, locale)} {product.currency} {dictionary.common.billed})
                                 </span>
                               )}
                             </span>
@@ -950,7 +984,7 @@ export default async function ProvidersPage({
                             <a
                               href={getProductOrderUrl(productProvider.slug, product.productId)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer nofollow sponsored"
                               className="font-medium text-stock hover:text-stock-strong"
                             >
                               {dictionary.common.order}
@@ -959,7 +993,7 @@ export default async function ProvidersPage({
                             <a
                               href={botSubscribeUrl(productProvider.slug)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="text-sky-600 hover:text-sky-500 dark:text-sky-300"
                             >
                               {dictionary.common.notifyMe}
@@ -998,14 +1032,14 @@ export default async function ProvidersPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {products.length === 0 ? (
+                    {pagedProducts.length === 0 ? (
                       <tr>
                         <td colSpan={13} className="px-4 py-8 text-center text-muted-foreground/80">
                           {t.noMatch}
                         </td>
                       </tr>
                     ) : (
-                      products.map((product) => {
+                      pagedProducts.map((product) => {
                         const productProvider = productProviders.get(product.id);
                         if (!productProvider) return null;
                         const tag = detectPlanOfferTag(product.planName, product.productId);
@@ -1041,11 +1075,7 @@ export default async function ProvidersPage({
                               {product.cpu || dictionary.common.na}
                             </td>
                             <td className="px-4 py-3 font-mono text-xs text-foreground/80">
-                              {product.ramMb
-                                ? `${product.ramMb >= 1024 ? product.ramMb / 1024 : product.ramMb} ${
-                                    product.ramMb >= 1024 ? 'GB' : 'MB'
-                                  }`
-                                : dictionary.common.na}
+                              {formatRam(product.ramMb, dictionary.common.na)}
                             </td>
                             <td className="px-4 py-3 font-mono text-xs text-foreground/80">
                               {product.storageGb
@@ -1062,10 +1092,10 @@ export default async function ProvidersPage({
                               <OfferBadge tag={tag} offerTag={dictionary.offerTag} />
                             </td>
                             <td className="px-4 py-3 font-mono text-stock">
-                              <div>{formatMonthlyEquivalent(product)}</div>
+                              <div>{formatMonthlyEquivalent(product, locale)}</div>
                               {product.billingCycle !== 'monthly' && (
                                 <div className="text-xs text-muted-foreground/70">
-                                  {formatPrice(product)} {product.currency} {dictionary.common.billed}
+                                  {formatPrice(product, locale)} {product.currency} {dictionary.common.billed}
                                 </div>
                               )}
                             </td>
@@ -1080,8 +1110,8 @@ export default async function ProvidersPage({
                                 <a
                                   href={getProductOrderUrl(productProvider.slug, product.productId)}
                                   target="_blank"
-                                  rel="noreferrer"
-                                  className="text-stock hover:text-stock"
+                                  rel="noopener noreferrer nofollow sponsored"
+                                  className="font-medium text-stock hover:text-stock-strong"
                                 >
                                   {dictionary.common.order}
                                 </a>
@@ -1089,7 +1119,7 @@ export default async function ProvidersPage({
                                 <a
                                   href={botSubscribeUrl(productProvider.slug)}
                                   target="_blank"
-                                  rel="noreferrer"
+                                  rel="noopener noreferrer"
                                   className="text-sky-600 hover:text-sky-500 dark:text-sky-300"
                                 >
                                   {dictionary.common.notifyMe}
@@ -1105,6 +1135,48 @@ export default async function ProvidersPage({
                   </tbody>
                 </table>
               </div>
+
+              {totalPages > 1 && (
+                <nav
+                  aria-label={locale === 'zh' ? '分页导航' : 'Pagination'}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {locale === 'zh'
+                      ? `显示第 ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, products.length)} 条，共 ${products.length} 个套餐`
+                      : `Showing ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, products.length)} of ${products.length} plans`}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {currentPage > 1 ? (
+                      <Link
+                        href={`/providers${buildQuery({ ...sharedParams, page: String(currentPage - 1) })}`}
+                        className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted"
+                      >
+                        {locale === 'zh' ? '上一页' : 'Previous'}
+                      </Link>
+                    ) : (
+                      <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
+                        {locale === 'zh' ? '上一页' : 'Previous'}
+                      </span>
+                    )}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {currentPage} / {totalPages}
+                    </span>
+                    {currentPage < totalPages ? (
+                      <Link
+                        href={`/providers${buildQuery({ ...sharedParams, page: String(currentPage + 1) })}`}
+                        className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted"
+                      >
+                        {locale === 'zh' ? '下一页' : 'Next'}
+                      </Link>
+                    ) : (
+                      <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
+                        {locale === 'zh' ? '下一页' : 'Next'}
+                      </span>
+                    )}
+                  </div>
+                </nav>
+              )}
             </>
           )}
         </section>

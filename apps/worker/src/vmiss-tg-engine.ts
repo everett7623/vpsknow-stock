@@ -13,11 +13,15 @@ import {
   RESTOCK_COOLDOWN_MS,
   buildProductAffiliateUrl,
   buildStockGoUrl,
+  detectOptimizedLine,
   extractWhmcsPid,
   generateShortLinkSlug,
 } from '@vpsknow/shared';
 import type { Logger } from 'pino';
-import { deliverRestockNotification } from './restock-notifications.js';
+import {
+  deliverRestockNotification,
+  markChannelRestockSoldOut,
+} from './restock-notifications.js';
 import { notifyRestockSubscribers } from './subscriber-notifications.js';
 
 interface RedisLike {
@@ -79,17 +83,22 @@ export function stockResultFromVmissTgSignal(signal: VmissTgSignal): StockResult
   const price = catalog?.priceCents ?? signal.priceCents ?? 0;
   const currency = catalog?.currency ?? signal.currency ?? 'CAD';
 
+  const location = locationFrom(signal, catalog);
+  const planName = catalog?.planName ?? signal.planName;
+  const lineType = detectOptimizedLine(`${planName} ${location} ${signal.locationHint ?? ''}`);
+
   return {
     provider: 'vmiss',
     productId: `vmiss-${productPid}`,
-    planName: catalog?.planName ?? signal.planName,
-    location: locationFrom(signal, catalog),
+    planName,
+    location,
     category: 'vps',
     cpu,
     ramMb,
     storageGb,
     storageType: signal.storageType || 'SSD',
     bandwidthTb,
+    ...(lineType ? { lineType } : {}),
     ipv4: true,
     ipv6: false,
     price,
@@ -310,7 +319,7 @@ async function processSignal(
         availabilitySource: 'live',
       },
     });
-    await prisma.stockEvent.create({
+    const soldOutEvent = await prisma.stockEvent.create({
       data: {
         productId: product.id,
         eventType: 'sold_out',
@@ -322,6 +331,7 @@ async function processSignal(
         },
       },
     });
+    await markChannelRestockSoldOut(product.id, result, soldOutEvent.id, logger);
     logger.info(
       { product: result.planName, messageId: signal.messageId },
       'VMISS TG sold out recorded',
@@ -380,8 +390,21 @@ export async function discoverVmissTgSignals(
   }
 
   const lastId = Number.parseInt(lastRaw, 10);
+  if (!Number.isFinite(lastId)) {
+    await redis.set(LAST_MESSAGE_KEY, String(maxId));
+    summary.baseline = true;
+    summary.skipped = signals.length;
+    logger.warn({ lastRaw, resetTo: maxId }, 'VMISS TG cursor was invalid; reset to latest message');
+    return summary;
+  }
+
   const fresh = signals.filter((signal) => signal.messageId > lastId);
   summary.newSignals = fresh.length;
+
+  // Advance cursor only up to the highest contiguous successfully processed message
+  // so transient errors are retried on the next poll instead of silently skipped.
+  let highestContiguousId = lastId;
+  let encounteredError = false;
 
   for (const signal of fresh) {
     try {
@@ -389,21 +412,29 @@ export async function discoverVmissTgSignals(
       if (!result) {
         summary.skipped++;
         logger.warn({ messageId: signal.messageId, planName: signal.planName }, 'VMISS TG signal missing PID');
+        if (!encounteredError) highestContiguousId = signal.messageId;
         continue;
       }
       const outcome = await processSignal(signal, result, logger);
       if (outcome === 'restocked') summary.restocked++;
       else if (outcome === 'sold_out') summary.soldOut++;
-      else if (outcome === 'error') summary.errors++;
-      else summary.skipped++;
+      else if (outcome === 'error') {
+        summary.errors++;
+        encounteredError = true;
+        continue;
+      } else {
+        summary.skipped++;
+      }
+      if (!encounteredError) highestContiguousId = signal.messageId;
     } catch (error) {
       summary.errors++;
+      encounteredError = true;
       logger.error({ err: error, messageId: signal.messageId }, 'VMISS TG signal processing failed');
     }
   }
 
-  if (maxId > lastId) {
-    await redis.set(LAST_MESSAGE_KEY, String(maxId));
+  if (highestContiguousId > lastId) {
+    await redis.set(LAST_MESSAGE_KEY, String(highestContiguousId));
   }
 
   return summary;

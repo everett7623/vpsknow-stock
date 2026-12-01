@@ -51,13 +51,14 @@ async function bootstrap(): Promise<void> {
   );
 
   // 11:00 Beijing time (UTC+8) daily in-stock digest for the public channel.
+  // Use attempts: 1 to avoid duplicating already-sent chunks on partial failure.
   await maintenanceQueue.upsertJobScheduler(
     'daily-stock-digest',
     { pattern: '0 3 * * *' },
     {
       name: 'daily-stock-digest',
       data: {},
-      opts: { attempts: 2, backoff: { type: 'exponential', delay: 60_000 } },
+      opts: { attempts: 1 },
     },
   );
 
@@ -140,26 +141,68 @@ async function bootstrap(): Promise<void> {
         return;
       }
 
+      // Enforce max 1 concurrent check per provider domain across retries/overlaps.
+      const lockKey = `provider-lock:${provider}`;
+      const lockToken = `${process.pid}-${job.id ?? Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const lockAcquired = await connection.set(lockKey, lockToken, 'EX', 180, 'NX');
+      if (!lockAcquired) {
+        logger.debug({ provider }, 'Provider check already in progress, skipping overlap');
+        return;
+      }
+
       const startTime = Date.now();
       try {
-        const results = await adapter.check();
+        let results;
+        try {
+          results = await adapter.check();
+        } catch (err) {
+          const duration = Date.now() - startTime;
+          const failureState = await recordProviderFailure(connection, provider);
+
+          logger.error(
+            { provider, durationMs: duration, failures: failureState.failures, err },
+            'Stock check failed',
+          );
+
+          if (failureState.degraded && failureState.failures === ADAPTER_DEGRADED_THRESHOLD) {
+            logger.warn({ provider }, 'Provider marked degraded after repeated failures');
+          }
+
+          if (failureState.paused && failureState.failures === ADAPTER_PAUSED_THRESHOLD) {
+            logger.error(
+              {
+                provider,
+                failures: failureState.failures,
+                durationMs: duration,
+                alert: formatProviderFailureAlert(provider, failureState, duration, err),
+              },
+              'Provider paused after repeated failures (Telegram alert suppressed)',
+            );
+          }
+
+          throw err;
+        }
+
         const duration = Date.now() - startTime;
-        const summary = await processStockResults(provider, results, logger);
+        const previousFailures = await recordProviderSuccess(connection, provider);
         if (adapter.warnings?.length) {
           logger.warn(
             { provider, warnings: adapter.warnings },
             'Provider check completed with partial failures',
           );
         }
-        const previousFailures = await recordProviderSuccess(connection, provider);
 
-        // Adapter recovery/pause alerts stay in logs only 鈥?not Telegram.
+        // Adapter recovery/pause alerts stay in logs only — not Telegram.
         if (previousFailures >= ADAPTER_DEGRADED_THRESHOLD) {
           logger.info(
             { provider, previousFailures, alert: formatProviderRecoveryAlert(provider, previousFailures) },
             'Provider adapter recovered after repeated failures',
           );
         }
+
+        // Keep DB/notification persistence outside the adapter failure catch so DB blips
+        // do not trip provider circuit breakers.
+        const summary = await processStockResults(provider, results, logger);
 
         logger.info(
           {
@@ -172,38 +215,17 @@ async function bootstrap(): Promise<void> {
           },
           'Stock check complete',
         );
-      } catch (err) {
-        const duration = Date.now() - startTime;
-        const failureState = await recordProviderFailure(connection, provider);
-
-        logger.error(
-          { provider, durationMs: duration, failures: failureState.failures, err },
-          'Stock check failed',
-        );
-
-        if (failureState.degraded && failureState.failures === ADAPTER_DEGRADED_THRESHOLD) {
-          logger.warn({ provider }, 'Provider marked degraded after repeated failures');
+      } finally {
+        const currentToken = await connection.get(lockKey).catch(() => null);
+        if (currentToken === lockToken) {
+          await connection.del(lockKey).catch(() => undefined);
         }
-
-        if (failureState.paused && failureState.failures === ADAPTER_PAUSED_THRESHOLD) {
-          logger.error(
-            {
-              provider,
-              failures: failureState.failures,
-              durationMs: duration,
-              alert: formatProviderFailureAlert(provider, failureState, duration, err),
-            },
-            'Provider paused after repeated failures (Telegram alert suppressed)',
-          );
-        }
-
-        throw err;
       }
     },
     {
       connection,
       concurrency: 3,
-      limiter: { max: 1, duration: 5_000 },
+      limiter: { max: 3, duration: 5_000 },
     },
   );
 
@@ -275,7 +297,10 @@ async function bootstrap(): Promise<void> {
     logger.error({ jobId: job?.id, err: err.message }, 'Maintenance job failed');
   });
 
+  let shuttingDown = false;
   const shutdown = async (): Promise<void> => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     logger.info('Shutting down worker...');
     await worker.close();
     await offerWorker.close();
@@ -287,6 +312,7 @@ async function bootstrap(): Promise<void> {
     await offerQueue.close();
     await maintenanceQueue.close();
     await connection.quit();
+    await prisma.$disconnect();
     process.exit(0);
   };
 

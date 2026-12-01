@@ -1,7 +1,11 @@
 import { prisma } from '@vpsknow/database';
 import type { StockResult } from '@vpsknow/providers';
-import { resolveRegion } from '@vpsknow/shared';
-import { formatRestockMessage, sendChannelMessage } from '@vpsknow/telegram';
+import { resolveRegion, toMonthlyUsdCents } from '@vpsknow/shared';
+import {
+  formatRestockMessage,
+  isTelegramRecipientUnreachable,
+  sendChannelMessage,
+} from '@vpsknow/telegram';
 import type { Logger } from 'pino';
 import { claimSubscriberRateLimit } from './subscriber-rate-limit.js';
 
@@ -22,8 +26,8 @@ export function locationMatchesRegions(location: string, selectedRegions: string
   const resolvedLocation = resolveRegion(location);
   return selectedRegions.some((selected) => {
     if (selected === location) return true;
-    if (selected === resolvedLocation) return true;
-    return resolveRegion(selected) === resolvedLocation;
+    const resolvedSelected = resolveRegion(selected);
+    return resolvedSelected === resolvedLocation;
   });
 }
 
@@ -41,7 +45,14 @@ export function matchesRestockSubscription(
     return false;
   }
   if (subscription.maxPriceCents !== null) {
-    if (result.currency !== 'USD' || result.price > subscription.maxPriceCents) return false;
+    const monthlyUsdCents = toMonthlyUsdCents(
+      result.price,
+      result.currency,
+      result.billingCycle,
+    );
+    if (monthlyUsdCents === null || monthlyUsdCents > subscription.maxPriceCents) {
+      return false;
+    }
   }
   return true;
 }
@@ -52,33 +63,50 @@ export async function notifyRestockSubscribers(
   logger: Logger,
 ): Promise<void> {
   try {
-    const now = new Date();
+    const queryNow = new Date();
     const subscriptions = await prisma.subscription.findMany({
       where: {
         isActive: true,
         eventTypes: { has: 'restock' },
-        OR: [{ mutedUntil: null }, { mutedUntil: { lte: now } }],
+        OR: [{ mutedUntil: null }, { mutedUntil: { lte: queryNow } }],
       },
     });
 
     for (const subscription of subscriptions) {
       if (!matchesRestockSubscription(subscription, result)) continue;
 
+      const now = new Date();
       const channelId = subscription.chatId.toString();
       if (!await claimSubscriberRateLimit(subscription.id, now)) {
-        logger.debug({ telegramUserId: subscription.telegramUserId }, 'Subscriber notification rate limited');
+        logger.debug(
+          { telegramUserId: subscription.telegramUserId.toString() },
+          'Subscriber notification rate limited',
+        );
         continue;
       }
 
       try {
         const message = formatRestockMessage(result, affiliateUrl);
-        const messageId = await sendChannelMessage(channelId, message);
+        const messageId = await sendChannelMessage(channelId, message, {
+          disableWebPagePreview: true,
+        });
         await prisma.telegramMessage.create({
           data: { channelId, messageId, content: message, status: 'sent' },
         });
       } catch (error) {
+        if (isTelegramRecipientUnreachable(error)) {
+          await prisma.subscription.updateMany({
+            where: { id: subscription.id },
+            data: { isActive: false },
+          });
+          logger.warn(
+            { telegramUserId: subscription.telegramUserId.toString() },
+            'Deactivated subscription after permanent Telegram delivery failure',
+          );
+          continue;
+        }
         logger.error(
-          { telegramUserId: subscription.telegramUserId, err: error },
+          { telegramUserId: subscription.telegramUserId.toString(), err: error },
           'Failed to send subscriber restock notification',
         );
       }

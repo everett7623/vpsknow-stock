@@ -3,7 +3,16 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getProductOrderUrl, getProviderBySlug, getProviderSiteUrl } from '@/lib/data';
 import { getDictionary } from '@/lib/i18n/get-locale';
-import { formatDate, formatPrice, botSubscribeUrl, formatBandwidth, resolveStockAvailability } from '@/lib/utils';
+import {
+  botSubscribeUrl,
+  formatBandwidth,
+  formatDate,
+  formatPrice,
+  formatRam,
+  formatRelativeTime,
+  monthlyEquivalentCents,
+  resolveStockAvailability,
+} from '@/lib/utils';
 import { lineTypeLabel, detectPlanOfferTag } from '@/lib/plan-tags';
 
 export const dynamic = 'force-dynamic';
@@ -14,13 +23,15 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const [{ dictionary }, provider] = await Promise.all([
+  const [{ locale, dictionary }, provider] = await Promise.all([
     getDictionary(),
     getProviderBySlug(slug),
   ]);
   if (!provider) return { title: dictionary.provider.notFound };
-  const inStock = provider.products.filter((product) => product.inStock).length;
-  const isZh = dictionary.nav.home === '首页';
+  const inStock = provider.products.filter(
+    (product) => resolveStockAvailability(product.inStock, product.availabilitySource) === 'in',
+  ).length;
+  const isZh = locale === 'zh';
   const description = isZh
     ? `${provider.name} VPS 库存、套餐、价格与近期可用性。当前有货 ${inStock} 个套餐。`
     : `${provider.name} VPS stock status, plans, prices, and recent availability. ${inStock} plans currently in stock.`;
@@ -65,6 +76,7 @@ export default async function ProviderDetailPage({
     planName: string;
     productId: string;
     priceCents: number;
+    billingCycle: string;
   }>(products: T[]): T[] => [...products].sort((a, b) => {
     const tagRank = (planName: string, productId: string): number => {
       const tag = detectPlanOfferTag(planName, productId);
@@ -75,7 +87,7 @@ export default async function ProviderDetailPage({
     };
     const offerDelta = tagRank(a.planName, a.productId) - tagRank(b.planName, b.productId);
     if (offerDelta !== 0) return offerDelta;
-    return a.priceCents - b.priceCents;
+    return monthlyEquivalentCents(a) - monthlyEquivalentCents(b);
   });
 
   const inStockProductsSorted = pinPromoThenPrice(inStockProducts);
@@ -111,8 +123,18 @@ export default async function ProviderDetailPage({
               </a>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {t.lastChecked}{isStale ? t.statusUnknown : formatDate(lastCheckedAt, locale)}
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>
+              {t.lastChecked}
+              {lastCheckedAt
+                ? `${formatRelativeTime(lastCheckedAt, Date.now(), locale)} (${formatDate(lastCheckedAt, locale)})`
+                : t.statusUnknown}
+            </span>
+            {isStale && (
+              <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                {locale === 'zh' ? '数据超过 30 分钟未更新' : 'Stale (>30m)'}
+              </span>
+            )}
           </p>
         </header>
 
@@ -163,7 +185,7 @@ export default async function ProviderDetailPage({
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs text-foreground/80">{product.cpu || dictionary.common.na}</td>
                       <td className="py-3 pr-4 font-mono text-xs text-foreground/80">
-                        {product.ramMb ? `${product.ramMb >= 1024 ? product.ramMb / 1024 : product.ramMb} ${product.ramMb >= 1024 ? 'GB' : 'MB'}` : dictionary.common.na}
+                        {formatRam(product.ramMb, dictionary.common.na)}
                       </td>
                       <td className="py-3 pr-4 font-mono text-xs text-foreground/80">
                         {product.storageGb ? `${product.storageGb} GB ${product.storageType || ''}` : dictionary.common.na}
@@ -171,14 +193,14 @@ export default async function ProviderDetailPage({
                       <td className="py-3 pr-4 font-mono text-xs text-foreground/80">
                         {formatBandwidth(product.bandwidthTb, product.bandwidthLabel, locale)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-stock">{formatPrice(product)}</td>
+                      <td className="py-3 pr-4 font-mono text-stock">{formatPrice(product, locale)}</td>
                       <td className="py-3 pr-4 text-xs text-muted-foreground/80">{formatDate(product.lastCheckedAt, locale)}</td>
                       <td className="py-3">
                         {product.orderUrl && (
                           <a
                             href={getProductOrderUrl(provider.slug, product.productId)}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer nofollow sponsored"
                             className="rounded bg-accent px-3 py-1 text-xs font-medium text-accent-foreground hover:bg-stock-strong"
                           >
                             {dictionary.common.order}
@@ -239,7 +261,7 @@ export default async function ProviderDetailPage({
           <h2 className="mb-4 text-xl font-semibold text-muted-foreground">{t.outOfStock}</h2>
           {outOfStockProducts.length === 0 ? <p className="text-muted-foreground/80">{t.noSoldOut}</p> : (
             <div className="overflow-x-auto">
-              <table className="min-w-[560px] w-full text-sm opacity-60">
+              <table className="min-w-[560px] w-full text-sm">
                 <thead><tr className="border-b border-border text-left text-muted-foreground/80">
                   <th className="pb-2 pr-4">{t.plan}</th><th className="pb-2 pr-4">{t.location}</th>
                   <th className="pb-2 pr-4">{t.line}</th>

@@ -47,3 +47,7 @@ __pycache__/
 playwright-report/
 test-results/
 ~syncthing~*
+
+# Ad-hoc local ops scripts
+scripts/_tmp_*
+_codex_tmp/

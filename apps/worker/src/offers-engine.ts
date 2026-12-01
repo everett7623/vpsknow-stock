@@ -401,139 +401,154 @@ async function discoverSourceOffers(
     discovered: recentDiscussions.length,
   };
   let shouldAdvanceWatermark = sourceRead.complete;
+  let firstError: unknown = null;
 
   for (const discussion of recentDiscussions) {
-    const existing = await prisma.offer.findUnique({
-      where: { sourceId: discussion.discussionId },
-    });
-    if (existing) {
-      if (await pushOffer(existing, dependencies, true)) summary.pushed++;
-      else summary.skipped++;
-      continue;
-    }
+    try {
+      const existing = await prisma.offer.findUnique({
+        where: { sourceId: discussion.discussionId },
+      });
+      if (existing) {
+        if (await pushOffer(existing, dependencies, true)) summary.pushed++;
+        else summary.skipped++;
+        continue;
+      }
 
-    let detailHtml = discussion.contentHtml ?? null;
-    if (source.id === 'lowendbox' || !detailHtml) {
-      let detailResponse: FetchResponse | null = null;
-      try {
-        detailResponse = await fetcher(discussion.url, requestInit());
-      } catch (error) {
-        if (!detailHtml) {
-          shouldAdvanceWatermark = false;
+      let detailHtml = discussion.contentHtml ?? null;
+      if (source.id === 'lowendbox' || !detailHtml) {
+        let detailResponse: FetchResponse | null = null;
+        try {
+          detailResponse = await fetcher(discussion.url, requestInit());
+        } catch (error) {
+          if (!detailHtml) {
+            shouldAdvanceWatermark = false;
+            logger.warn(
+              {
+                source: source.id,
+                sourceId: discussion.discussionId,
+                err: error,
+              },
+              'Skipping offer whose detail request failed and feed content is unavailable',
+            );
+            summary.skipped++;
+            continue;
+          }
           logger.warn(
             {
               source: source.id,
               sourceId: discussion.discussionId,
               err: error,
             },
-            'Skipping offer whose detail request failed and feed content is unavailable',
+            'Using offer feed content after detail request failed',
+          );
+        }
+
+        if (detailResponse?.ok) {
+          detailHtml = await detailResponse.text();
+        } else if (detailResponse && !detailHtml) {
+          shouldAdvanceWatermark = false;
+          logger.warn(
+            {
+              source: source.id,
+              sourceId: discussion.discussionId,
+              status: detailResponse.status,
+            },
+            'Skipping offer whose detail and feed content are unavailable',
           );
           summary.skipped++;
           continue;
+        } else if (detailResponse) {
+          logger.warn(
+            {
+              source: source.id,
+              sourceId: discussion.discussionId,
+              status: detailResponse.status,
+            },
+            'Using offer feed content after detail request failed',
+          );
         }
-        logger.warn(
-          {
-            source: source.id,
-            sourceId: discussion.discussionId,
-            err: error,
-          },
-          'Using offer feed content after detail request failed',
-        );
       }
 
-      if (detailResponse?.ok) {
-        detailHtml = await detailResponse.text();
-      } else if (detailResponse && !detailHtml) {
+      if (!detailHtml) {
         shouldAdvanceWatermark = false;
         logger.warn(
-          {
-            source: source.id,
-            sourceId: discussion.discussionId,
-            status: detailResponse.status,
-          },
-          'Skipping offer whose detail and feed content are unavailable',
+          { source: source.id, sourceId: discussion.discussionId },
+          'Skipping offer with unavailable detail content',
         );
         summary.skipped++;
         continue;
-      } else if (detailResponse) {
-        logger.warn(
-          {
-            source: source.id,
-            sourceId: discussion.discussionId,
-            status: detailResponse.status,
-          },
-          'Using offer feed content after detail request failed',
-        );
       }
-    }
 
-    if (!detailHtml) {
-      shouldAdvanceWatermark = false;
-      logger.warn(
-        { source: source.id, sourceId: discussion.discussionId },
-        'Skipping offer with unavailable detail content',
+      const offer = source.parseDetail(
+        discussion.title,
+        detailHtml,
+        discussion.author,
       );
-      summary.skipped++;
-      continue;
-    }
-
-    const offer = source.parseDetail(
-      discussion.title,
-      detailHtml,
-      discussion.author,
-    );
-    const failure = eligibilityFailure(
-      discussion.title,
-      offer.category,
-      offer.priceCents,
-      offer.priceAmount,
-    );
-    if (failure) {
-      if (discussion.postedAt >= watermark) {
-        logger.info(
-          {
-            source: source.id,
-            sourceId: discussion.discussionId,
-            reason: failure,
-            category: offer.category,
-            priceCents: offer.priceCents,
-            title: discussion.title,
-          },
-          'Offer skipped by eligibility filter',
-        );
+      const failure = eligibilityFailure(
+        discussion.title,
+        offer.category,
+        offer.priceCents,
+        offer.priceAmount,
+      );
+      if (failure) {
+        if (discussion.postedAt >= watermark) {
+          logger.info(
+            {
+              source: source.id,
+              sourceId: discussion.discussionId,
+              reason: failure,
+              category: offer.category,
+              priceCents: offer.priceCents,
+              title: discussion.title,
+            },
+            'Offer skipped by eligibility filter',
+          );
+        }
+        summary.skipped++;
+        continue;
       }
+
+      const storedOffer = await prisma.offer.create({
+        data: {
+          source: source.id,
+          sourceId: discussion.discussionId,
+          provider: offer.provider,
+          title: offer.title,
+          body: offer.body,
+          category: offer.category,
+          locations: offer.locations,
+          priceCents: offer.priceCents,
+          priceAmount: offer.priceAmount,
+          priceText: offer.priceText,
+          currency: offer.currency,
+          billingCycle: offer.billingCycle,
+          couponCode: offer.couponCode,
+          orderUrl: offer.orderUrl,
+          threadUrl: discussion.url,
+          ipv4: offer.ipv4,
+          isLimitedStock: offer.isLimitedStock,
+          isRecurring: offer.isRecurring,
+          isPreorder: offer.isPreorder,
+          confidence: offer.confidence,
+          postedAt: discussion.postedAt,
+        },
+      });
+      summary.stored++;
+
+      if (await pushOffer(storedOffer, dependencies, true)) summary.pushed++;
+    } catch (error) {
+      shouldAdvanceWatermark = false;
+      if (firstError === null) firstError = error;
       summary.skipped++;
-      continue;
+      logger.error(
+        { source: source.id, sourceId: discussion.discussionId, err: error },
+        'Failed to process offer discussion; continuing with remaining items',
+      );
     }
+  }
 
-    const storedOffer = await prisma.offer.create({
-      data: {
-        source: source.id,
-        sourceId: discussion.discussionId,
-        provider: offer.provider,
-        title: offer.title,
-        body: offer.body,
-        category: offer.category,
-        locations: offer.locations,
-        priceCents: offer.priceCents,
-        priceAmount: offer.priceAmount,
-        priceText: offer.priceText,
-        currency: offer.currency,
-        billingCycle: offer.billingCycle,
-        couponCode: offer.couponCode,
-        orderUrl: offer.orderUrl,
-        threadUrl: discussion.url,
-        ipv4: offer.ipv4,
-        isLimitedStock: offer.isLimitedStock,
-        isRecurring: offer.isRecurring,
-        isPreorder: offer.isPreorder,
-        confidence: offer.confidence,
-        postedAt: discussion.postedAt,
-      },
-    });
-    summary.stored++;
-
-    if (await pushOffer(storedOffer, dependencies, true)) summary.pushed++;
+  if (firstError !== null) {
+    throw firstError;
   }
 
   if (shouldAdvanceWatermark) {

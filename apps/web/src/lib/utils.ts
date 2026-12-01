@@ -3,11 +3,78 @@ import { currencyPrefix } from '@vpsknow/shared';
 import { DEFAULT_LOCALE, intlLocale, type Locale } from '@/lib/i18n/config';
 import { dictionaries } from '@/lib/i18n/dictionaries';
 
-export function formatPrice(product: Product): string {
+const BILLING_LABELS_ZH: Readonly<Record<string, string>> = {
+  hourly: '小时',
+  monthly: '月',
+  quarterly: '季',
+  'semi-annually': '半年',
+  annually: '年',
+  biennially: '两年',
+  triennially: '三年',
+};
+
+const BILLING_LABELS_EN: Readonly<Record<string, string>> = {
+  hourly: 'hr',
+  monthly: 'mo',
+  quarterly: 'qtr',
+  'semi-annually': '6mo',
+  annually: 'yr',
+  biennially: '2yr',
+  triennially: '3yr',
+};
+
+const REGION_LABELS_ZH: Readonly<Record<string, string>> = {
+  Asia: '亚洲',
+  'US West': '美西',
+  'US Central': '美中',
+  'US East': '美东',
+  Europe: '欧洲',
+  Oceania: '大洋洲',
+  Other: '其他',
+};
+
+export function formatRegionLabel(region: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (locale === 'zh') return REGION_LABELS_ZH[region] ?? region;
+  return region;
+}
+
+export function formatBillingCycleLabel(cycle: string, locale: Locale = DEFAULT_LOCALE): string {
+  if (locale === 'zh') {
+    const map: Readonly<Record<string, string>> = {
+      hourly: '小时付',
+      monthly: '月付',
+      quarterly: '季付',
+      'semi-annually': '半年付',
+      annually: '年付',
+      biennially: '两年付',
+      triennially: '三年付',
+    };
+    return map[cycle] ?? cycle;
+  }
+  return cycle.replace(/[-_]/g, ' ');
+}
+
+export function formatPrice(
+  product: Pick<Product, 'priceCents' | 'billingCycle' | 'currency'>,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   const amount = (product.priceCents / 100).toFixed(2);
   const cycle = product.billingCycle;
-  const suffix = cycle === 'monthly' ? 'mo' : cycle === 'annually' ? 'yr' : cycle;
+  const suffix =
+    locale === 'zh'
+      ? (BILLING_LABELS_ZH[cycle] ?? cycle)
+      : (BILLING_LABELS_EN[cycle] ?? cycle);
   return `${currencyPrefix(product.currency)}${amount}/${suffix}`;
+}
+
+export function formatRam(ramMb: number | null | undefined, naLabel: string): string {
+  if (!ramMb || ramMb <= 0) return naLabel;
+  if (ramMb >= 1024) {
+    const gb = ramMb / 1024;
+    const formatted = Number.isInteger(gb) ? gb.toFixed(0) : Number(gb.toFixed(2)).toString();
+    return `${formatted} GB`;
+  }
+  return `${ramMb} MB`;
 }
 
 const BILLING_MONTHS: Readonly<Record<string, number>> = {
@@ -26,13 +93,32 @@ export function monthlyEquivalentCents(product: Pick<Product, 'priceCents' | 'bi
 
 export function formatMonthlyEquivalent(
   product: Pick<Product, 'priceCents' | 'billingCycle' | 'currency'>,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
-  return `${currencyPrefix(product.currency)}${(monthlyEquivalentCents(product) / 100).toFixed(2)} ${product.currency}/mo`;
+  const unit = locale === 'zh' ? '月' : 'mo';
+  return `${currencyPrefix(product.currency)}${(monthlyEquivalentCents(product) / 100).toFixed(2)} ${product.currency}/${unit}`;
 }
 
 export function formatDate(date: Date | string | null, locale: Locale = DEFAULT_LOCALE): string {
   if (!date) return dictionaries[locale].common.never;
-  return new Date(date).toISOString().slice(0, 19).replace('T', ' ');
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return dictionaries[locale].common.never;
+  if (locale === 'zh') {
+    const parts = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(parsed);
+    const get = (type: Intl.DateTimeFormatPartTypes): string =>
+      parts.find((part) => part.type === type)?.value ?? '';
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')} CST`;
+  }
+  return `${parsed.toISOString().slice(0, 19).replace('T', ' ')} UTC`;
 }
 
 /** Human-friendly relative time for live monitoring UIs. */
@@ -94,9 +180,14 @@ export function formatBandwidth(
   bandwidthLabel?: string | null,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
-  const label = bandwidthLabel?.trim();
-  if (label) return label;
   const t = dictionaries[locale].common;
+  const label = bandwidthLabel?.trim();
+  if (label) {
+    if (locale === 'zh' && /^(?:unmetered|unlimited)$/i.test(label)) {
+      return t.unlimited;
+    }
+    return label;
+  }
   if (bandwidthTb == null || bandwidthTb <= 0) return t.na;
   if (bandwidthTb >= 100) return t.unlimited;
   if (bandwidthTb >= 1) {

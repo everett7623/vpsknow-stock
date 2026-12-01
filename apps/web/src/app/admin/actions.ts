@@ -10,10 +10,17 @@ function required(formData: FormData, key: string): string {
   return value;
 }
 
+function requiredBoolean(formData: FormData, key: string): boolean {
+  const value = required(formData, key);
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  throw new Error(`Invalid boolean for ${key}`);
+}
+
 export async function setProviderActive(formData: FormData): Promise<void> {
   await assertAdmin();
   const providerId = required(formData, 'providerId');
-  const isActive = required(formData, 'isActive') === 'true';
+  const isActive = requiredBoolean(formData, 'isActive');
   await prisma.provider.update({ where: { id: providerId }, data: { isActive } });
   revalidatePath('/admin');
   revalidatePath('/providers');
@@ -22,7 +29,7 @@ export async function setProviderActive(formData: FormData): Promise<void> {
 export async function overrideProductStock(formData: FormData): Promise<void> {
   await assertAdmin();
   const productId = required(formData, 'productId');
-  const inStock = required(formData, 'inStock') === 'true';
+  const inStock = requiredBoolean(formData, 'inStock');
   await prisma.$transaction([
     prisma.product.update({
       where: { id: productId },

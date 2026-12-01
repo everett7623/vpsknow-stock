@@ -1,5 +1,6 @@
 import { prisma } from '@vpsknow/database';
-import { sendChannelMessage } from '@vpsknow/telegram';
+import { resolveAffiliateProviderSlug, toMonthlyUsdCents } from '@vpsknow/shared';
+import { isTelegramRecipientUnreachable, sendChannelMessage } from '@vpsknow/telegram';
 import type { Logger } from 'pino';
 import {
   locationMatchesRegions,
@@ -12,7 +13,8 @@ import {
 
 const OFFER_DELIVERY_LEASE_MS = 5 * 60_000;
 const OFFER_DELIVERY_CREATE_BATCH_SIZE = 100;
-const OFFER_DELIVERY_RETRY_BATCH_SIZE = 5;
+const OFFER_DELIVERY_RETRY_BATCH_SIZE = 25;
+const OFFER_DELIVERY_MAX_ATTEMPTS = 6;
 const OFFER_DELIVERY_MAX_BACKOFF_MS = 6 * 60 * 60_000;
 
 export interface OfferNotificationInput {
@@ -23,6 +25,7 @@ export interface OfferNotificationInput {
   priceCents: number | null;
   priceAmount?: number | null;
   currency: string | null;
+  billingCycle?: string | null;
 }
 
 interface OfferDeliveryInput extends OfferNotificationInput {
@@ -41,34 +44,38 @@ export function matchesOfferSubscription(
   subscription: RestockSubscription,
   offer: OfferNotificationInput,
 ): boolean {
-  const provider = offer.provider?.toLowerCase().replace(/[^a-z0-9]+/g, '') ?? null;
+  const providerSlug =
+    resolveAffiliateProviderSlug(offer.provider) ??
+    (offer.provider?.toLowerCase().replace(/[^a-z0-9]+/g, '') || null);
   if (
-    subscription.providers.length > 0
-    && (!provider || !subscription.providers.includes(provider))
+    subscription.providers.length > 0 &&
+    (!providerSlug || !subscription.providers.includes(providerSlug))
   ) {
     return false;
   }
   if (subscription.regions.length > 0) {
-    const locations = offer.locations.length > 0 ? offer.locations : [''];
-    if (!locations.some((location) => locationMatchesRegions(location, subscription.regions))) {
+    if (offer.locations.length === 0) {
+      if (!subscription.regions.includes('Other')) return false;
+    } else if (!offer.locations.some((location) => locationMatchesRegions(location, subscription.regions))) {
       return false;
     }
   }
   if (
-    subscription.categories.length > 0
-    && (!offer.category || !subscription.categories.includes(offer.category))
+    subscription.categories.length > 0 &&
+    (!offer.category || !subscription.categories.includes(offer.category))
   ) {
     return false;
   }
   if (subscription.maxPriceCents !== null) {
-    const priceCents = offer.priceAmount == null
-      ? offer.priceCents
-      : offer.priceAmount * 100;
-    if (
-      offer.currency !== 'USD'
-      || priceCents === null
-      || priceCents > subscription.maxPriceCents
-    ) {
+    const rawPriceCents =
+      offer.priceAmount == null ? offer.priceCents : offer.priceAmount * 100;
+    if (rawPriceCents === null) return false;
+    const monthlyUsdCents = toMonthlyUsdCents(
+      rawPriceCents,
+      offer.currency,
+      offer.billingCycle,
+    );
+    if (monthlyUsdCents === null || monthlyUsdCents > subscription.maxPriceCents) {
       return false;
     }
   }
@@ -80,12 +87,12 @@ export async function notifyOfferSubscribers(
   message: string,
   logger: Logger,
 ): Promise<void> {
-  const now = new Date();
+  const queryNow = new Date();
   const subscriptions = await prisma.subscription.findMany({
     where: {
       isActive: true,
       eventTypes: { has: 'offers' },
-      OR: [{ mutedUntil: null }, { mutedUntil: { lte: now } }],
+      OR: [{ mutedUntil: null }, { mutedUntil: { lte: queryNow } }],
     },
   });
 
@@ -103,7 +110,7 @@ export async function notifyOfferSubscribers(
         offerId: offer.id,
         subscriptionId: subscription.id,
         content: message,
-        nextAttemptAt: now,
+        nextAttemptAt: queryNow,
       })),
       skipDuplicates: true,
     });
@@ -123,7 +130,7 @@ export async function notifyOfferSubscribers(
       if (!deliveryId) {
         throw new Error(`Offer delivery was not created for subscription ${subscription.id}`);
       }
-      await attemptOfferDelivery(deliveryId, subscription, message, logger, now);
+      await attemptOfferDelivery(deliveryId, subscription, message, logger, new Date());
     }
   }
 }
@@ -214,30 +221,54 @@ async function attemptOfferDelivery(
     ]);
   } catch (error) {
     const lastError = (error instanceof Error ? error.message : String(error)).slice(0, 1_000);
+    if (isTelegramRecipientUnreachable(error)) {
+      await prisma.$transaction([
+        prisma.subscription.updateMany({
+          where: { id: subscription.id },
+          data: { isActive: false },
+        }),
+        prisma.offerSubscriberDelivery.updateMany({
+          where: {
+            subscriptionId: subscription.id,
+            status: { in: ['pending', 'failed', 'sending'] },
+          },
+          data: { status: 'cancelled', lastError },
+        }),
+      ]);
+      logger.warn(
+        { subscriptionId: subscription.id },
+        'Deactivated subscription and cancelled pending offer deliveries after permanent Telegram error',
+      );
+      return;
+    }
+
+    const exhausted = delivery.attempts >= OFFER_DELIVERY_MAX_ATTEMPTS;
     await prisma.offerSubscriberDelivery.update({
       where: { id: deliveryId },
       data: {
-        status: 'failed',
+        status: exhausted ? 'cancelled' : 'failed',
         nextAttemptAt: new Date(now.getTime() + retryDelayMs(delivery.attempts)),
         lastError,
       },
     });
     logger.error(
-      { subscriptionId: subscription.id, err: error },
-      'Failed to send subscriber offer notification; queued for retry',
+      { subscriptionId: subscription.id, attempts: delivery.attempts, exhausted, err: error },
+      exhausted
+        ? 'Offer notification exhausted max retry attempts; marked cancelled'
+        : 'Failed to send subscriber offer notification; queued for retry',
     );
   }
 }
 
 export async function retryPendingOfferNotifications(logger: Logger): Promise<void> {
-  const now = new Date();
-  const leaseCutoff = new Date(now.getTime() - OFFER_DELIVERY_LEASE_MS);
+  const queryNow = new Date();
+  const leaseCutoff = new Date(queryNow.getTime() - OFFER_DELIVERY_LEASE_MS);
   const deliveries = await prisma.offerSubscriberDelivery.findMany({
     where: {
       OR: [
         {
           status: { in: ['pending', 'failed'] },
-          nextAttemptAt: { lte: now },
+          nextAttemptAt: { lte: queryNow },
         },
         {
           status: 'sending',
@@ -256,7 +287,7 @@ export async function retryPendingOfferNotifications(logger: Logger): Promise<vo
       delivery.subscription,
       delivery.content,
       logger,
-      now,
+      new Date(),
     );
   }
 }

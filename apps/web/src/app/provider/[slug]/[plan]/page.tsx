@@ -4,11 +4,28 @@ import type { Metadata } from 'next';
 import { StockBadge } from '@/components/stock-badge';
 import { getProductDetail, getProductOrderUrl } from '@/lib/data';
 import { getDictionary } from '@/lib/i18n/get-locale';
-import { formatDate, formatPrice, formatBandwidth, formatIpv4, resolveStockAvailability, botSubscribeUrl } from '@/lib/utils';
+import {
+  botSubscribeUrl,
+  formatBandwidth,
+  formatBillingCycleLabel,
+  formatDate,
+  formatIpv4,
+  formatPrice,
+  formatRam,
+  resolveStockAvailability,
+} from '@/lib/utils';
 import { PriceHistory } from './price-history';
-import { lineTypeLabel } from '@/lib/plan-tags';
+import { categoryLabel, lineTypeLabel } from '@/lib/plan-tags';
 
 export const dynamic = 'force-dynamic';
+
+function safeDecodePlan(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -16,18 +33,23 @@ export async function generateMetadata({
   params: Promise<{ slug: string; plan: string }>;
 }): Promise<Metadata> {
   const { slug, plan } = await params;
-  const [{ dictionary }, product] = await Promise.all([
+  const decodedPlan = safeDecodePlan(plan);
+  const [{ locale, dictionary }, product] = await Promise.all([
     getDictionary(),
-    getProductDetail(slug, decodeURIComponent(plan)),
+    decodedPlan ? getProductDetail(slug, decodedPlan) : Promise.resolve(null),
   ]);
   if (!product) return { title: dictionary.plan.notFound };
-  const isZh = dictionary.nav.home === '首页';
-  const availabilityText = product.inStock
-    ? dictionary.plan.currentlyInStock
-    : dictionary.plan.currentlyOutOfStock;
+  const isZh = locale === 'zh';
+  const availability = resolveStockAvailability(product.inStock, product.availabilitySource);
+  const availabilityText =
+    availability === 'in'
+      ? dictionary.plan.currentlyInStock
+      : availability === 'unknown'
+        ? dictionary.plan.unknownCatalog
+        : dictionary.plan.currentlyOutOfStock;
   const description = isZh
-    ? `${product.provider.name} 的 ${product.planName}（${product.location}）：${formatPrice(product)}，${availabilityText}。`
-    : `${product.planName} by ${product.provider.name} in ${product.location}: ${formatPrice(product)}, ${availabilityText}.`;
+    ? `${product.provider.name} 的 ${product.planName}（${product.location}）：${formatPrice(product, locale)}，${availabilityText}。`
+    : `${product.planName} by ${product.provider.name} in ${product.location}: ${formatPrice(product, locale)}, ${availabilityText}.`;
   return {
     title: `${product.planName} — ${product.provider.name}`,
     description,
@@ -38,20 +60,18 @@ export async function generateMetadata({
   };
 }
 
-function formatRam(ramMb: number | null, na: string): string {
-  if (!ramMb) return na;
-  return ramMb >= 1024 ? `${ramMb / 1024} GB` : `${ramMb} MB`;
-}
-
 export default async function ProductDetailPage({
   params,
 }: {
   params: Promise<{ slug: string; plan: string }>;
-}) {
+}): Promise<React.JSX.Element> {
   const { slug, plan } = await params;
+  const decodedPlan = safeDecodePlan(plan);
+  if (!decodedPlan) notFound();
+
   const [{ locale, dictionary }, product] = await Promise.all([
     getDictionary(),
-    getProductDetail(slug, decodeURIComponent(plan)),
+    getProductDetail(slug, decodedPlan),
   ]);
   if (!product) notFound();
   const t = dictionary.plan;
@@ -69,8 +89,8 @@ export default async function ProductDetailPage({
     [t.bandwidth, formatBandwidth(product.bandwidthTb, product.bandwidthLabel, locale)],
     [t.optimizedLine, lineTypeLabel(product.lineType, dictionary.providers.standardLine)],
     [t.ipv4, formatIpv4(product.ipv4, locale)],
-    [t.category, product.category.toUpperCase()],
-    [t.billing, product.billingCycle],
+    [t.category, categoryLabel(product.category, dictionary.category)],
+    [t.billing, formatBillingCycleLabel(product.billingCycle, locale)],
     [
       t.availability,
       availability === 'in'
@@ -108,12 +128,12 @@ export default async function ProductDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
       />
       <div className="mx-auto w-full max-w-5xl space-y-8">
-        <nav className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <Link href={`/providers?p=${product.provider.slug}`} className="hover:text-foreground">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/providers" className="hover:text-foreground">
             {t.stock}
           </Link>
           <span>/</span>
-          <Link href={`/providers?p=${product.provider.slug}`} className="hover:text-foreground">
+          <Link href={`/provider/${product.provider.slug}`} className="hover:text-foreground">
             {product.provider.name}
           </Link>
           <span>/</span>
@@ -134,12 +154,12 @@ export default async function ProductDetailPage({
               <p className="mt-2 text-muted-foreground">{product.location} · {product.provider.name}</p>
             </div>
             <div className="sm:text-right">
-              <p className="font-mono text-2xl font-bold text-stock">{formatPrice(product)}</p>
+              <p className="font-mono text-2xl font-bold text-stock">{formatPrice(product, locale)}</p>
               {availability === 'in' && product.orderUrl ? (
                 <a
                   href={getProductOrderUrl(product.provider.slug, product.productId)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer nofollow sponsored"
                   className="mt-3 inline-block rounded-lg bg-accent px-5 py-2 font-medium text-accent-foreground hover:bg-stock-strong"
                 >
                   {dictionary.common.orderNow}
@@ -148,7 +168,7 @@ export default async function ProductDetailPage({
                 <a
                   href={botSubscribeUrl(product.provider.slug)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="mt-3 inline-block rounded-lg border border-sky-300 bg-sky-50 px-5 py-2 font-medium text-sky-700 hover:border-sky-500 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
                 >
                   {dictionary.common.notifyMe}
@@ -191,7 +211,11 @@ export default async function ProductDetailPage({
                 const manual = event.eventType === 'manual_override';
                 return (
                   <li key={event.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-card px-4 py-3">
-                    <span className={`h-2.5 w-2.5 rounded-full ${restock ? 'bg-stock' : 'bg-danger'}`} />
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        restock ? 'bg-stock' : manual ? 'bg-warning' : 'bg-danger'
+                      }`}
+                    />
                     <span className={restock ? 'text-stock' : manual ? 'text-warning' : 'text-danger'}>
                       {restock ? t.restocked : manual ? t.manualOverride : t.soldOut}
                     </span>

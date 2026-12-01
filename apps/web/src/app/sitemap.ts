@@ -1,11 +1,28 @@
 import type { MetadataRoute } from 'next';
-import { getProviders } from '@/lib/data';
+import { prisma } from '@vpsknow/database';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const providers = await getProviders();
+  const hasDatabase = Boolean(process.env.DATABASE_URL);
+  const providers = hasDatabase
+    ? await prisma.provider.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        select: {
+          slug: true,
+          updatedAt: true,
+          products: {
+            select: {
+              productId: true,
+              updatedAt: true,
+            },
+          },
+        },
+      })
+    : [];
+
   const dynamicRoutes: MetadataRoute.Sitemap = providers.flatMap((provider) => [
     {
       url: `${siteUrl}/provider/${provider.slug}`,

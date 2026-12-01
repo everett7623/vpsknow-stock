@@ -1432,9 +1432,23 @@ Adapter pending: HighEndNetwork. All four public store categories currently retu
 
 VMISS remains website-inactive and uses the TG-preview restock ingest path. Together with the remaining S-Tier providers, these form the user-approved 20-provider active monitoring allowlist. Providers outside this list must remain inactive even if an adapter exists.
 
+### Deferred Providers — Future Plan (Temporarily Removed from Active Allowlist)
+
+Recorded on 2026-12-02 after full live inventory audit. Keep adapter code/DB seed records inactive (`isActive = false`) until a reliable upstream source and affiliate attribution are verified, then dry-run for 24h before adding back to `MONITORED_PROVIDERS`:
+
+| Provider | Current Blocker | Planned Solution |
+|---|---|---|
+| **Alwyzon** | Portal migrated to HostBill (`my.alwyzon.com/cart/virtual-servers/`), old WHMCS URL returns client area shell; `affId` in `affiliate-config.ts` is still `PLACEHOLDER`. | Implement HostBill cart parser (or Playwright/API extraction) and obtain real affiliate ID before re-enabling. |
+| **Clouvider** | `client.clouvider.net` WHMCS domain no longer resolves; marketing site moved to `www.clouvider.com/vps/` + `console.clouvider.co.uk`. | Research public stock/availability endpoint on `console.clouvider.co.uk` or official API. |
+| **Onidel** | `billing.onidel.com` WHMCS domain no longer resolves; migrated to custom cloud console (`cloud.onidel.com`). | Inspect `cloud.onidel.com` public catalog/region availability API and verify referral parameter behavior. |
+| **HNCloud** | Hardcoded `activity_2026summer.html` campaign expired and redirects to `/Promotions`. | Replace static seasonal URL with dynamic promotion page discovery from `/Promotions` or standing ECS/flash-sale API. |
+| **VMRack** | `/vps` product cards no longer render inline pricing; live plan + `stock_status` data moved into Nuxt SSR payload on `https://www.vmrack.net/pricing`. | Rewrite `VMRackAdapter` to parse structured `__NUXT_DATA__` payload from `/pricing` with fixture tests. |
+| **SolidVPS** | Adapter implemented (`packages/providers/src/adapters/solidvps.ts`), waiting for paid account to unlock affiliate link. | Register in `registry.ts` + `MONITORED_PROVIDERS` once affiliate link is active. |
+| **HighEndNetwork** | Store categories blocked by Cloudflare managed challenge. | Revisit if official API or stable browser/proxy check becomes viable. |
+
 ### Inactive Adapter Candidates
 
-Clouvider, LiteServer, Crunchbits, ServaRICA, Alwyzon, Onidel, TierHive, Gullo's Hosting, WebHorizon, ZgoCloud.
+Crunchbits (acquired/shut down), ServaRICA, TierHive, Gullo's Hosting, WebHorizon, ZgoCloud (poor reputation).
 
 ### Directory Only (No Monitoring)
 

@@ -1,5 +1,5 @@
 import { prisma } from '@vpsknow/database';
-import { ACTIVE_PROVIDER_SLUGS, buildStockGoUrl, currencyPrefix } from '@vpsknow/shared';
+import { ACTIVE_PROVIDER_SLUGS, buildStockGoUrl, currencyPrefix, sleep } from '@vpsknow/shared';
 import {
   formatDailyStockDigest,
   sendChannelMessage,
@@ -9,6 +9,7 @@ import type { Logger } from 'pino';
 
 const PUBLIC_CHANNEL_ID = process.env.TELEGRAM_OFFERS_CHANNEL_ID?.trim() || '@vpsknow_offers';
 const TELEGRAM_MAX_LENGTH = 3900;
+const DIGEST_CHUNK_PACING_MS = 3_500;
 
 function billingLabel(cycle: string): string {
   switch (cycle) {
@@ -31,16 +32,47 @@ function billingLabel(cycle: string): string {
 
 function formatRam(ramMb: number | null): string {
   if (!ramMb || ramMb <= 0) return '?';
-  return ramMb >= 1024 ? `${Math.round(ramMb / 1024)}GB` : `${ramMb}MB`;
+  if (ramMb >= 1024) {
+    const gb = ramMb / 1024;
+    return Number.isInteger(gb) ? `${gb}GB` : `${Number(gb.toFixed(1))}GB`;
+  }
+  return `${ramMb}MB`;
+}
+
+function splitOversizedBlock(block: string, maxLength: number): string[] {
+  if (block.length <= maxLength) return [block];
+  const parts: string[] = [];
+  let current = '';
+  for (const line of block.split('\n')) {
+    if (line.length > maxLength) {
+      if (current) {
+        parts.push(current);
+        current = '';
+      }
+      for (let i = 0; i < line.length; i += maxLength) {
+        parts.push(line.slice(i, i + maxLength));
+      }
+      continue;
+    }
+    const next = current ? `${current}\n${line}` : line;
+    if (next.length > maxLength && current) {
+      parts.push(current);
+      current = line;
+    } else {
+      current = next;
+    }
+  }
+  if (current) parts.push(current);
+  return parts;
 }
 
 function chunkMessages(text: string): string[] {
   if (text.length <= TELEGRAM_MAX_LENGTH) return [text];
 
   const chunks: string[] = [];
-  const parts = text.split('\n\n');
+  const rawParts = text.split('\n\n').flatMap((part) => splitOversizedBlock(part, TELEGRAM_MAX_LENGTH));
   let current = '';
-  for (const part of parts) {
+  for (const part of rawParts) {
     const next = current ? `${current}\n\n${part}` : part;
     if (next.length > TELEGRAM_MAX_LENGTH && current) {
       chunks.push(current);
@@ -75,8 +107,7 @@ export async function publishDailyStockDigest(logger: Logger): Promise<DailyDige
     include: {
       provider: { select: { slug: true, name: true } },
     },
-    orderBy: [{ providerId: 'asc' }, { priceCents: 'asc' }],
-    take: 200,
+    orderBy: [{ provider: { name: 'asc' } }, { priceCents: 'asc' }],
   });
 
   if (products.length === 0) {
@@ -91,8 +122,8 @@ export async function publishDailyStockDigest(logger: Logger): Promise<DailyDige
         ? `${product.storageGb}GB-${product.storageType || 'SSD'}`
         : '?';
     const bandwidth =
-      product.bandwidthLabel?.trim()
-      || (product.bandwidthTb && product.bandwidthTb > 0 ? `${product.bandwidthTb}TB` : '?');
+      product.bandwidthLabel?.trim() ||
+      (product.bandwidthTb && product.bandwidthTb > 0 ? `${product.bandwidthTb}TB` : '?');
     const cpu = product.cpu?.trim() || '?';
     const price = `${billingLabel(product.billingCycle)} ${currencyPrefix(product.currency)}${(product.priceCents / 100).toFixed(2)}`;
 
@@ -111,7 +142,11 @@ export async function publishDailyStockDigest(logger: Logger): Promise<DailyDige
   const chunks = chunkMessages(message);
   let messagesSent = 0;
 
-  for (const chunk of chunks) {
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i]!;
+    if (i > 0) {
+      await sleep(DIGEST_CHUNK_PACING_MS);
+    }
     const messageId = await sendChannelMessage(PUBLIC_CHANNEL_ID, chunk, {
       disableWebPagePreview: true,
     });

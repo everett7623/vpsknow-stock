@@ -18,9 +18,11 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 import {
   botSubscribeUrl,
+  formatBillingCycleLabel,
   formatDate,
   formatPrice,
   formatRelativeTime,
+  resolveStockAvailability,
 } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -42,14 +44,19 @@ function EventCard({
   const planHref = `/provider/${event.product.provider.slug}/${encodeURIComponent(event.product.productId)}`;
   const providerHref = `/provider/${event.product.provider.slug}`;
   const isRestock = kind === 'restock';
+  const currentAvailability = resolveStockAvailability(
+    event.product.inStock,
+    event.product.availabilitySource,
+  );
+  const currentlyInStock = currentAvailability === 'in';
 
   return (
     <article className="rounded-lg border border-border bg-card p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <StockBadge
-          inStock={isRestock}
-          availabilitySource="live"
-          pulse={isRestock}
+          inStock={event.product.inStock}
+          availabilitySource={event.product.availabilitySource}
+          pulse={isRestock && currentlyInStock}
         />
         <Link
           href={providerHref}
@@ -70,14 +77,14 @@ function EventCard({
         </Link>
       </h3>
       <p className="text-sm text-muted-foreground">
-        {event.product.location} · {formatPrice(event.product)}
+        {event.product.location} · {formatPrice(event.product, locale)}
       </p>
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
-        {isRestock && event.product.orderUrl && (
+        {currentlyInStock && event.product.orderUrl && (
           <a
             href={getProductOrderUrl(event.product.provider.slug, event.product.productId)}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer nofollow sponsored"
             className="font-medium text-stock hover:text-stock-strong"
           >
             {dictionary.common.order}
@@ -86,7 +93,7 @@ function EventCard({
         <a
           href={botSubscribeUrl(event.product.provider.slug)}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="text-muted-foreground hover:text-foreground"
         >
           {dictionary.common.notifyMe}
@@ -102,39 +109,57 @@ function EventCard({
 function OfferCard({
   offer,
   dictionary,
+  locale,
 }: {
   offer: Offer;
   dictionary: Dictionary;
+  locale: Locale;
 }): React.JSX.Element {
   const sourceUrl = allowedOfferSourceUrl(offer.threadUrl);
   const orderUrl = getOfferOrderUrl(offer.provider, offer.orderUrl);
+  const billing = offer.billingCycle ? ` / ${formatBillingCycleLabel(offer.billingCycle, locale)}` : '';
+  const priceDisplay = offer.priceText?.trim()
+    ? `${offer.priceText.trim()}${billing}`
+    : offer.priceCents === null
+      ? dictionary.home.priceUnavailable
+      : `${offer.currency || 'USD'} ${(offer.priceCents / 100).toFixed(2)}${billing}`;
+
   return (
     <article className="rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground/80">
           {offer.provider || dictionary.home.offerFallback}
         </span>
-        {offer.isLimitedStock && (
-          <span className="rounded bg-orange-100 px-2 py-1 text-xs text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-            {dictionary.offerTag.limitedBadge}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {offer.couponCode && (
+            <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              {offer.couponCode}
+            </span>
+          )}
+          {offer.isLimitedStock && (
+            <span className="rounded bg-orange-100 px-2 py-0.5 text-xs text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+              {dictionary.offerTag.limitedBadge}
+            </span>
+          )}
+        </div>
       </div>
       <h3 className="mt-2 font-semibold text-foreground">{offer.title}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        {offer.locations.join(', ') || dictionary.home.unspecified} ·{' '}
-        {offer.priceCents === null
-          ? dictionary.home.priceUnavailable
-          : `${offer.currency || 'USD'} ${(offer.priceCents / 100).toFixed(2)}`}
+        {offer.locations.join(', ') || dictionary.home.unspecified} · {priceDisplay}
       </p>
       <div className="mt-3 flex gap-3 text-sm">
         {orderUrl && (
-          <a href={orderUrl} target="_blank" rel="noreferrer" className="text-stock hover:text-stock-strong">
+          <a
+            href={orderUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow sponsored"
+            className="text-stock hover:text-stock-strong"
+          >
             {dictionary.common.order}
           </a>
         )}
         {sourceUrl && (
-          <a href={sourceUrl} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
             {dictionary.common.source}
           </a>
         )}
@@ -308,7 +333,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {offers.length > 0
               ? offers.map((offer) => (
-                  <OfferCard key={offer.id} offer={offer} dictionary={dictionary} />
+                  <OfferCard key={offer.id} offer={offer} dictionary={dictionary} locale={locale} />
                 ))
               : <p className="text-muted-foreground/80">{t.noOffers}</p>}
           </div>
@@ -324,7 +349,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {limitedOffers.length > 0
               ? limitedOffers.map((offer) => (
-                  <OfferCard key={offer.id} offer={offer} dictionary={dictionary} />
+                  <OfferCard key={offer.id} offer={offer} dictionary={dictionary} locale={locale} />
                 ))
               : <p className="text-muted-foreground/80">{t.noLimitedOffers}</p>}
           </div>

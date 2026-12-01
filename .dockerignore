@@ -14,3 +14,9 @@ coverage
 playwright-report
 test-results
 *.log
+backups
+docs
+scripts
+_codex_tmp
+*.md
+*.xlsx

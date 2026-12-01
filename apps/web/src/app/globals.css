@@ -76,6 +76,5 @@
     background-image:
       radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in oklab, var(--brand-cyan) 12%, transparent), transparent),
       radial-gradient(ellipse 60% 40% at 100% 0%, color-mix(in oklab, var(--brand-purple) 10%, transparent), transparent);
-    background-attachment: fixed;
   }
 }

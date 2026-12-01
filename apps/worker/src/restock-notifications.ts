@@ -21,7 +21,9 @@ export async function deliverRestockNotification(
 ): Promise<boolean> {
   try {
     const message = formatRestockMessage(result, shortUrl);
-    const messageId = await sendChannelMessage(PUBLIC_CHANNEL_ID, message);
+    const messageId = await sendChannelMessage(PUBLIC_CHANNEL_ID, message, {
+      disableWebPagePreview: true,
+    });
 
     await prisma.$transaction([
       prisma.telegramMessage.create({

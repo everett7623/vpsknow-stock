@@ -46,18 +46,19 @@ export function redactProxyUrl(proxyUrl: string): string {
 export function resolveProviderProxyUrl(provider: string): string | undefined {
   const slug = provider.trim().toLowerCase().replace(/\s+/g, '');
   const specificKey = (() => {
-    if (
-      slug === 'vmiss'
-      || slug === 'dmit'
-      || slug === 'vps'
-      || slug === 'v.ps'
-      || slug === 'rfchost'
-    ) {
-      const normalized =
-        slug === 'v.ps' ? 'VPS' : slug === 'rfchost' ? 'RFCHOST' : slug.toUpperCase();
-      return `${normalized}_PROXY_URL`;
-    }
-    return undefined;
+    const proxyProviders: Readonly<Record<string, string>> = {
+      vmiss: 'VMISS_PROXY_URL',
+      dmit: 'DMIT_PROXY_URL',
+      vps: 'VPS_PROXY_URL',
+      'v.ps': 'VPS_PROXY_URL',
+      rfchost: 'RFCHOST_PROXY_URL',
+      bytevirt: 'BYTEVIRT_PROXY_URL',
+      cloudsilk: 'CLOUDSILK_PROXY_URL',
+      colocrossing: 'COLOCROSSING_PROXY_URL',
+      gomami: 'GOMAMI_PROXY_URL',
+      yunyoo: 'YUNYOO_PROXY_URL',
+    };
+    return proxyProviders[slug];
   })();
   const specific = specificKey ? process.env[specificKey] : undefined;
   const value = specific?.trim() || process.env.PROVIDER_PROXY_URL?.trim();

@@ -36,9 +36,10 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-RUN apk add --no-cache curl \
-    && corepack enable
+RUN corepack enable
 
-COPY --from=build /app /app
+COPY --from=build --chown=node:node /app /app
 
-CMD ["pnpm", "--filter", "@vpsknow/worker", "start"]
+USER node
+
+CMD ["pnpm", "--filter", "@vpsknow/web", "start"]

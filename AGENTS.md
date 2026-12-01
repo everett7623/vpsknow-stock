@@ -121,13 +121,14 @@ docker compose down             # Stop all services
 
 Monitoring allowlist: **25 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot).
 VMISS is website-inactive; restocks are ingested from a public TG preview into `@vpsknow_offers` with our aff links.
-Recent polish on `main`: provider spec filters, offers region/limited, bot coarse regions + `subscribe_{slug}`, product `ipv4` / `bandwidthLabel` / catalog `Unknown` status.
+Recent polish on `main`: provider spec filters, offers region/limited, bot coarse regions + `subscribe_{slug}`, product `ipv4` / `bandwidthLabel` / catalog `Unknown` status, `/providers` pagination, Chinese Bot UX, and Caddy/container/offbox security hardening.
 
 ### Remaining
 - [ ] 24h stability test run
 - [ ] Live end-to-end integration / false-positive rate check
 - [x] VMISS TG-preview restock ingest (site hidden; push via our restock template + aff)
 - [ ] HighEndNetwork adapter (blocked on CF challenge)
+- [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery), VMRack (`/pricing` Nuxt JSON parser)
 
 ---
 
