@@ -109,6 +109,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-vpsknow}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vpsknow_stock}
       AFFILIATE_BASE_URL: ${AFFILIATE_BASE_URL:-https://go.uukk.de}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?NEXT_PUBLIC_SITE_URL is required}
+      ADMIN_DASHBOARD_USER: ${ADMIN_DASHBOARD_USER:?ADMIN_DASHBOARD_USER is required}
       ADMIN_DASHBOARD_TOKEN: ${ADMIN_DASHBOARD_TOKEN:?ADMIN_DASHBOARD_TOKEN is required}
     depends_on:
       migrate:

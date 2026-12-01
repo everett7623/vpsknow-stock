@@ -45,6 +45,7 @@ Set these values in `.env`:
 POSTGRES_PASSWORD=use-a-long-random-password
 SITE_DOMAIN=stock.example.com
 NEXT_PUBLIC_SITE_URL=https://stock.example.com
+ADMIN_DASHBOARD_USER=use_a_non_admin_username
 ADMIN_DASHBOARD_TOKEN=use-another-long-random-secret
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_OFFERS_CHANNEL_ID=@vpsknow_offers
@@ -97,6 +98,35 @@ docker compose -f docker-compose.production.yml down
 
 Do not remove the named volumes unless the PostgreSQL and Redis data is
 backed up first.
+
+## Caddy upstream guard
+
+After the 2026-12-01 host compromise, keep a cron check that Caddy still
+proxies to `web:3000` and that host port `12727` is not listening:
+
+```bash
+chmod +x ./scripts/check-caddy-upstream.sh
+*/5 * * * * cd /opt/vpsknow/vpsknow-stock && COMPOSE_FILE=docker-compose.production.yml ./scripts/check-caddy-upstream.sh >> /var/log/vpsknow-caddy-guard.log 2>&1
+```
+
+`./scripts/verify-production.sh` also runs this guard when the script is present.
+
+## Incident response — credential rotation
+
+If the VPS may have been compromised, rotate these **before** trusting the host
+long-term (prefer reimage + restore from off-box Postgres dumps):
+
+1. SSH passwords and all `authorized_keys` entries (remove unknown fingerprints)
+2. `POSTGRES_PASSWORD` / `DATABASE_URL` (update `.env`, recreate postgres carefully or use `ALTER USER`)
+3. `TELEGRAM_BOT_TOKEN` (BotFather revoke + update `.env`, restart `bot`/`worker`)
+4. `ADMIN_DASHBOARD_TOKEN`
+5. Cloudflare zone API tokens / DNS edit credentials for `vpsknow.com`
+6. Provider affiliate panel passwords and any API keys in `.env`
+7. GitHub deploy credentials / personal access tokens used on the VPS
+8. Delete quarantine copies under `/root/quarantine-*` only after forensics export
+
+Until rotation + reimage decision is complete, treat the host as untrusted even
+if malware units are disabled.
 
 ## Cold standby migration
 
