@@ -38,6 +38,13 @@ import { CloudSilkAdapter } from './adapters/cloudsilk.js';
 import { ByteVirtAdapter } from './adapters/bytevirt.js';
 import { ZoroCloudAdapter } from './adapters/zorocloud.js';
 import { RfcHostAdapter } from './adapters/rfchost.js';
+// T0 WHMCS expansion
+import { HostDareAdapter } from './adapters/hostdare.js';
+import { AkkoCloudAdapter } from './adapters/akkocloud.js';
+import { JuhostAdapter } from './adapters/juhost.js';
+import { DigitalVirtAdapter } from './adapters/digitalvirt.js';
+import { TudcloudAdapter } from './adapters/tudcloud.js';
+import { OrangeVPSAdapter } from './adapters/orangevps.js';
 
 const adapters: ProviderAdapter[] = [
   new BandwagonHostAdapter(),
@@ -79,6 +86,13 @@ const adapters: ProviderAdapter[] = [
   new ByteVirtAdapter(),
   new ZoroCloudAdapter(),
   new RfcHostAdapter(),
+  // T0 WHMCS expansion
+  new HostDareAdapter(),
+  new AkkoCloudAdapter(),
+  new JuhostAdapter(),
+  new DigitalVirtAdapter(),
+  new TudcloudAdapter(),
+  new OrangeVPSAdapter(),
 ];
 
 export const registry: ReadonlyMap<string, ProviderAdapter> = new Map(

@@ -20,7 +20,7 @@ export interface FetchProviderHtmlOptions {
 }
 
 function isChallengePage(html: string): boolean {
-  return /<title>\s*(?:just a moment|attention required)|id=["']challenge-form["']|cf-browser-verification/i.test(html);
+  return /<title>\s*(?:just a moment|attention required)|performing security verification|id=["']challenge-form["']|cf-browser-verification/i.test(html);
 }
 
 function errorMessage(error: unknown): string {
@@ -57,6 +57,8 @@ export function resolveProviderProxyUrl(provider: string): string | undefined {
       colocrossing: 'COLOCROSSING_PROXY_URL',
       gomami: 'GOMAMI_PROXY_URL',
       yunyoo: 'YUNYOO_PROXY_URL',
+      alphavps: 'ALPHAVPS_PROXY_URL',
+      kuroit: 'KUROIT_PROXY_URL',
     };
     return proxyProviders[slug];
   })();

@@ -499,6 +499,112 @@ async function main() {
     },
   });
 
+  // T0 WHMCS Expansion
+  const hostdare = await prisma.provider.upsert({
+    where: { slug: 'hostdare' },
+    update: {
+      name: 'HostDare',
+      website: 'https://bill.hostdare.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'hostdare',
+      name: 'HostDare',
+      website: 'https://bill.hostdare.com',
+      tier: 'A',
+    },
+  });
+
+  const akkocloud = await prisma.provider.upsert({
+    where: { slug: 'akkocloud' },
+    update: {
+      name: 'AkkoCloud',
+      website: 'https://www.akkocloud.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'akkocloud',
+      name: 'AkkoCloud',
+      website: 'https://www.akkocloud.com',
+      tier: 'A',
+    },
+  });
+
+  const juhost = await prisma.provider.upsert({
+    where: { slug: 'juhost' },
+    update: {
+      name: 'Juhost',
+      website: 'https://members.juhost.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'juhost',
+      name: 'Juhost',
+      website: 'https://members.juhost.com',
+      tier: 'A',
+    },
+  });
+
+  const digitalvirt = await prisma.provider.upsert({
+    where: { slug: 'digitalvirt' },
+    update: {
+      name: 'DigitalVirt',
+      website: 'https://digitalvirt.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'digitalvirt',
+      name: 'DigitalVirt',
+      website: 'https://digitalvirt.com',
+      tier: 'A',
+    },
+  });
+
+  const tudcloud = await prisma.provider.upsert({
+    where: { slug: 'tudcloud' },
+    update: {
+      name: 'Tudcloud',
+      website: 'https://billing.tudcloud.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'tudcloud',
+      name: 'Tudcloud',
+      website: 'https://billing.tudcloud.com',
+      tier: 'A',
+    },
+  });
+
+  const orangevps = await prisma.provider.upsert({
+    where: { slug: 'orangevps' },
+    update: {
+      name: 'OrangeVPS',
+      website: 'https://portal.orangevps.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'orangevps',
+      name: 'OrangeVPS',
+      website: 'https://portal.orangevps.com',
+      tier: 'A',
+    },
+  });
+
+  const kuroit = await prisma.provider.upsert({
+    where: { slug: 'kuroit' },
+    update: {
+      name: 'Kuroit',
+      website: 'https://my.kuroit.com',
+      tier: 'B',
+    },
+    create: {
+      slug: 'kuroit',
+      name: 'Kuroit',
+      website: 'https://my.kuroit.com',
+      tier: 'B',
+    },
+  });
+
   // Keep directory records and adapters, but only monitor the approved provider set.
   await prisma.provider.updateMany({ data: { isActive: false } });
   await prisma.provider.updateMany({
@@ -1240,6 +1346,42 @@ async function main() {
       providerId: prepaidhost.id,
       slug: 'prepaidhost',
       targetUrl: 'https://prepaid-host.com/a/Jensfrank',
+    },
+    // T0 WHMCS Expansion
+    {
+      providerId: hostdare.id,
+      slug: 'hostdare',
+      targetUrl: 'https://bill.hostdare.com/aff.php?aff=3792',
+    },
+    {
+      providerId: akkocloud.id,
+      slug: 'akkocloud',
+      targetUrl: 'https://www.akkocloud.com/aff.php?aff=1710',
+    },
+    {
+      providerId: juhost.id,
+      slug: 'juhost',
+      targetUrl: 'https://members.juhost.com/aff.php?aff=382',
+    },
+    {
+      providerId: digitalvirt.id,
+      slug: 'digitalvirt',
+      targetUrl: 'https://digitalvirt.com/aff.php?aff=1134',
+    },
+    {
+      providerId: tudcloud.id,
+      slug: 'tudcloud',
+      targetUrl: 'https://billing.tudcloud.com/aff.php?aff=530',
+    },
+    {
+      providerId: orangevps.id,
+      slug: 'orangevps',
+      targetUrl: 'https://portal.orangevps.com/aff.php?aff=372',
+    },
+    {
+      providerId: kuroit.id,
+      slug: 'kuroit',
+      targetUrl: 'https://my.kuroit.com/aff.php?aff=397',
     },
   ];
 

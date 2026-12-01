@@ -13,6 +13,14 @@ describe('provider scheduling allowlist', () => {
     expect(isMonitoredProvider('evoxt')).toBe(true);
     expect(isMonitoredProvider('liteserver')).toBe(true);
     expect(isMonitoredProvider('rfchost')).toBe(true);
+    expect(isMonitoredProvider('hostdare')).toBe(true);
+    expect(isMonitoredProvider('akkocloud')).toBe(true);
+    expect(isMonitoredProvider('juhost')).toBe(true);
+    expect(isMonitoredProvider('digitalvirt')).toBe(true);
+    expect(isMonitoredProvider('tudcloud')).toBe(true);
+    expect(isMonitoredProvider('orangevps')).toBe(true);
+    expect(isMonitoredProvider('alphavps')).toBe(false);
+    expect(isMonitoredProvider('kuroit')).toBe(false);
     expect(isMonitoredProvider('alwyzon')).toBe(false);
     expect(isMonitoredProvider('clouvider')).toBe(false);
     expect(isMonitoredProvider('onidel')).toBe(false);

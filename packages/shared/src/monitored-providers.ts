@@ -29,6 +29,16 @@ export const MONITORED_PROVIDERS = [
   { slug: 'bytevirt', name: 'ByteVirt', intervalMs: 300_000 },
   { slug: 'zorocloud', name: 'ZoroCloud', intervalMs: 300_000 },
   { slug: 'rfchost', name: 'RfcHost', intervalMs: 180_000 },
+  // T0 WHMCS expansion (verified live without CF challenge)
+  { slug: 'hostdare', name: 'HostDare', intervalMs: 180_000 },
+  { slug: 'akkocloud', name: 'AkkoCloud', intervalMs: 180_000 },
+  { slug: 'juhost', name: 'Juhost', intervalMs: 180_000 },
+  { slug: 'digitalvirt', name: 'DigitalVirt', intervalMs: 180_000 },
+  { slug: 'tudcloud', name: 'Tudcloud', intervalMs: 180_000 },
+  { slug: 'orangevps', name: 'OrangeVPS', intervalMs: 180_000 },
+  // CF-blocked T0 WHMCS providers (affiliate links active for Offers; stock scrape needs proxy):
+  // alphavps: Cloudflare challenge on alphavps.com/clients (set ALPHAVPS_PROXY_URL once adapter added).
+  // kuroit: Cloudflare security verification on my.kuroit.com (set KUROIT_PROXY_URL once adapter added).
   // Deferred to future plan (see docs/TASKS.md "Deferred Providers — Future Plan"):
   // alwyzon: migrated to HostBill SPA (/cart/virtual-servers/) + affiliate ID still PLACEHOLDER.
   // clouvider: client.clouvider.net WHMCS store no longer resolves; needs console/public API check.

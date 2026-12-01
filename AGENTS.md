@@ -119,16 +119,17 @@ docker compose down             # Stop all services
 
 **Phase 1 — MVP (acceptance) + Phase 4 polish (in progress)**
 
-Monitoring allowlist: **25 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot).
+Monitoring allowlist: **31 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot).
 VMISS is website-inactive; restocks are ingested from a public TG preview into `@vpsknow_offers` with our aff links.
-Recent polish on `main`: provider spec filters, offers region/limited, bot coarse regions + `subscribe_{slug}`, product `ipv4` / `bandwidthLabel` / catalog `Unknown` status, `/providers` pagination, Chinese Bot UX, and Caddy/container/offbox security hardening.
+Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCloud, Juhost, DigitalVirt, Tudcloud, OrangeVPS), provider spec filters, offers region/limited, bot coarse regions + `subscribe_{slug}`, product `ipv4` / `bandwidthLabel` / catalog `Unknown` status, `/providers` pagination, Chinese Bot UX, and Caddy/container/offbox security hardening.
 
 ### Remaining
 - [ ] 24h stability test run
 - [ ] Live end-to-end integration / false-positive rate check
 - [x] VMISS TG-preview restock ingest (site hidden; push via our restock template + aff)
-- [ ] HighEndNetwork adapter (blocked on CF challenge)
+- [ ] CF-blocked adapters (need proxy egress): HighEndNetwork, AlphaVPS (`ALPHAVPS_PROXY_URL`, aff=756 active), Kuroit (`KUROIT_PROXY_URL`, aff=397 active)
 - [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery), VMRack (`/pricing` Nuxt JSON parser)
+- [ ] Future provider expansion backlog (next reminder, see `docs/TASKS.md`): Batch 2 T1 (`RareCloud`, `HostSlick`, `Layer.ae`, `Ethernet Servers`, `DesiVPS`, `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun`, `GigsGigsCloud`, `HostHatch`), Batch 3 Dual-ISP (`YINNET`, `SixtyNet`, `NovixLink`, `WePC`, `AaITR`), Batch 4 External AFF (`JustHost.asia/JustG`, `Time4VPS`, `Aeza`, `HostUS`, `HostEONS`, `Linveo`, `Namecrane`, `Shock Hosting`)
 
 ---
 

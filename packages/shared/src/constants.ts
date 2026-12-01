@@ -81,6 +81,7 @@ export const REGION_MAP: Record<string, string> = {
   'Luxembourg': 'Europe',
   'Stockholm': 'Europe',
   'Tallinn': 'Europe',
+  'Sofia': 'Europe',
   'Hong Kong': 'Asia',
   'Singapore': 'Asia',
   'Tokyo': 'Asia',
@@ -142,10 +143,10 @@ export function resolveRegion(location: string): string {
     return 'US East';
   }
   if (
-    /\b(amsterdam|dronten|frankfurt|falkenstein|d[uü]sseldorf|zurich|vienna|london|paris|luxembourg|stockholm|tallinn|germany|switzerland|netherlands|austria|sweden|estonia|uk|united\s*kingdom|europe)\b/i.test(
+    /\b(amsterdam|dronten|frankfurt|falkenstein|d[uü]sseldorf|zurich|vienna|london|paris|luxembourg|stockholm|tallinn|sofia|bulgaria|germany|switzerland|netherlands|austria|sweden|estonia|uk|united\s*kingdom|europe)\b/i.test(
       trimmed,
     ) ||
-    /阿姆斯特丹|法兰克福|苏黎世|维也纳|伦敦|巴黎|卢森堡|德国|荷兰|瑞士|英国|欧洲/.test(trimmed)
+    /阿姆斯特丹|法兰克福|苏黎世|维也纳|伦敦|巴黎|卢森堡|索非亚|保加利亚|德国|荷兰|瑞士|英国|欧洲/.test(trimmed)
   ) {
     return 'Europe';
   }

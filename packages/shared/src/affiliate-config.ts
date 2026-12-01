@@ -465,6 +465,71 @@ export const AFFILIATE_CONFIGS: Record<string, AffiliateConfig> = {
     },
     originalUrl: 'https://prepaid-host.com/a/Jensfrank',
   },
+
+  // ========== T0 WHMCS Expansion ==========
+
+  hostdare: {
+    provider: 'hostdare',
+    affId: '3792',
+    urlTemplate: 'https://bill.hostdare.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://bill.hostdare.com/aff.php?aff=3792',
+  },
+
+  akkocloud: {
+    provider: 'akkocloud',
+    affId: '1710',
+    urlTemplate: 'https://www.akkocloud.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'order-url',
+    originalUrl: 'https://www.akkocloud.com/aff.php?aff=1710',
+  },
+
+  juhost: {
+    provider: 'juhost',
+    affId: '382',
+    urlTemplate: 'https://members.juhost.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://members.juhost.com/aff.php?aff=382',
+  },
+
+  digitalvirt: {
+    provider: 'digitalvirt',
+    affId: '1134',
+    urlTemplate: 'https://digitalvirt.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'order-url',
+    originalUrl: 'https://digitalvirt.com/aff.php?aff=1134',
+  },
+
+  tudcloud: {
+    provider: 'tudcloud',
+    affId: '530',
+    urlTemplate: 'https://billing.tudcloud.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://billing.tudcloud.com/aff.php?aff=530',
+  },
+
+  orangevps: {
+    provider: 'orangevps',
+    affId: '372',
+    urlTemplate: 'https://portal.orangevps.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://portal.orangevps.com/aff.php?aff=372',
+  },
+
+  kuroit: {
+    provider: 'kuroit',
+    affId: '397',
+    urlTemplate: 'https://my.kuroit.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://my.kuroit.com/aff.php?aff=397',
+  },
 };
 
 /**
@@ -577,6 +642,15 @@ const PROVIDER_NAME_ALIASES: Record<string, string> = {
   prepaid: 'prepaidhost',
   alphavps: 'alphavps',
   rfchost: 'rfchost',
+  hostdare: 'hostdare',
+  akko: 'akkocloud',
+  akkocloud: 'akkocloud',
+  juhost: 'juhost',
+  digitalvirt: 'digitalvirt',
+  cmivps: 'tudcloud',
+  tudcloud: 'tudcloud',
+  orangevps: 'orangevps',
+  kuroit: 'kuroit',
 };
 
 /**

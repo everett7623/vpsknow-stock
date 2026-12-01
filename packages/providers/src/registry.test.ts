@@ -41,6 +41,13 @@ const REQUIRED_PROVIDERS = [
   'bytevirt',
   'zorocloud',
   'rfchost',
+  // T0 WHMCS expansion
+  'hostdare',
+  'akkocloud',
+  'juhost',
+  'digitalvirt',
+  'tudcloud',
+  'orangevps',
 ] as const;
 
 describe('provider registry', () => {

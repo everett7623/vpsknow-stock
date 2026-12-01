@@ -1445,6 +1445,47 @@ Recorded on 2026-12-02 after full live inventory audit. Keep adapter code/DB see
 | **VMRack** | `/vps` product cards no longer render inline pricing; live plan + `stock_status` data moved into Nuxt SSR payload on `https://www.vmrack.net/pricing`. | Rewrite `VMRackAdapter` to parse structured `__NUXT_DATA__` payload from `/pricing` with fixture tests. |
 | **SolidVPS** | Adapter implemented (`packages/providers/src/adapters/solidvps.ts`), waiting for paid account to unlock affiliate link. | Register in `registry.ts` + `MONITORED_PROVIDERS` once affiliate link is active. |
 | **HighEndNetwork** | Store categories blocked by Cloudflare managed challenge. | Revisit if official API or stable browser/proxy check becomes viable. |
+| **AlphaVPS** | Store (`alphavps.com/clients`) returns Cloudflare `Just a moment...` challenge to direct HTTP. Real AFF (`aff=756`) is active for Offers/short links. | Add WHMCS adapter + configure `ALPHAVPS_PROXY_URL` once residential/unblocked egress is available. |
+| **Kuroit** | Store (`my.kuroit.com`) returns Cloudflare `Performing security verification` challenge to direct HTTP. Real AFF (`aff=397`) is active for Offers/short links. | Add WHMCS adapter + configure `KUROIT_PROXY_URL` once residential/unblocked egress is available. |
+
+### T0 WHMCS Expansion — Completed & Active (2026-12-02)
+
+Active monitoring allowlist expanded from **25 → 31** providers (+ VMISS TG-preview ingest):
+
+| Provider | Slug | Portal & Template | AFF ID | Monitored Categories |
+|---|---|---|---|---|
+| **HostDare** | `hostdare` | `bill.hostdare.com` (Standard WHMCS, USD) | `3792` | 9 categories (LA CN2 GIA NVMe/AMD/HDD, Japan Premium/Cheap, LA Cheap AMD/NVMe/HDD, Bulgaria) |
+| **AkkoCloud** | `akkocloud` | `www.akkocloud.com` (Standard WHMCS, CNY) | `1710` | 3 categories (San Jose / Frankfurt / London CN2 GIA) |
+| **Juhost** | `juhost` | `members.juhost.com` (Standard WHMCS, USD) | `382` | 2 categories (Hong Kong VM + Hong Kong DS) |
+| **DigitalVirt** | `digitalvirt` | `digitalvirt.com` (Tailwind WHMCS, CNY) | `1134` | 14 categories (LA 9929/CN2 GIA/CMIN2/4837/Pro/Lite/LightVM, DE 9929, UK 9929, HK Pro/Plus/Lite, JP Tokyo, TikTok) |
+| **Tudcloud** | `tudcloud` | `billing.tudcloud.com` (Lagom WHMCS, USD) | `530` | 4 categories (Seattle AS9929/CMIN2 Premium, Seattle E5 DDoS, HK CN2 GIA Unmetered, HK CN2 Premium) |
+| **OrangeVPS** | `orangevps` | `portal.orangevps.com` (Standard WHMCS, USD) | `372` | 4 categories (AP Basic, US Basic, VDS, Budget Promo) |
+
+### Future Expansion Backlog — Next Reminder (From `vpstizi.xlsx` + External Verified AFF)
+
+Recorded on 2026-12-02 per user request ("先上 T0，其他先记录到文档，下次提醒"):
+
+#### Batch 2 — T1 Providers Already in `vpstizi.xlsx` (With Active AFF)
+- **WHMCS / Easy-to-Scrape**: `RareCloud`, `HostSlick`, `Layer.ae`, `Ethernet Servers`, `DesiVPS`
+- **CN / APAC Popular**: `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun` (custom panel), `GigsGigsCloud`, `HostHatch` (custom portal)
+
+#### Batch 3 — Residential / Dual-ISP High-Commission Niche (From `vpstizi.xlsx`, WHMCS `aff.php`)
+- `YINNET`, `SixtyNet`, `NovixLink`, `WePC`, `AaITR` — strong cross-border/TikTok/streaming demand and high repeat-purchase commission.
+
+#### Batch 4 — External High-Reputation Providers (Not Yet in Sheet, Verified Active AFF Programs)
+| Provider | Region / Specialty | Verified Affiliate Program | Priority |
+|---|---|---|---|
+| **JustHost.asia / JustG** | Multi-region CN/APAC/EU/US budget & CN2 | 10%–20% recurring commission | High |
+| **Time4VPS** | Lithuania / Europe Storage & Budget KVM | Up to €50 bounty / PayPal payout | High |
+| **Aeza** | High-frequency Ryzen / DDoS-protected EU/US | 15%+ recurring, €10 min payout | High |
+| **HostUS** | Global OpenVZ/KVM, long-standing LET reputation | Up to 15% WHMCS affiliate | Medium |
+| **HostEONS** | US/EU Ryzen KVM, frequent LET promos (name in NAT sheet, no URL yet) | 10%–15% WHMCS affiliate | Medium |
+| **Linveo / Namecrane** | LET favorite high-performance AMD Ryzen / Mail+Storage | 10%–15% WHMCS affiliate | Medium |
+| **Shock Hosting** | US/EU/APAC SSD KVM, stable uptime | 10% recurring WHMCS (note: no coupon-only sites) | Medium |
+
+#### Explicitly Excluded / Offers-Only (No Public Self-Serve AFF)
+- **ClawCloud**: Affiliate program officially discontinued — keep LET Offers-only, do not prioritize stock scraping.
+- **HostBrr / Misaka / DataWagon / HostCram / IncogNET**: Good community reputation, but no public self-serve affiliate program — track via LET/LEB/LES Offers only.
 
 ### Inactive Adapter Candidates
 
