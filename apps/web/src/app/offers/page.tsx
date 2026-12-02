@@ -123,11 +123,11 @@ export default async function OffersPage({
           className="grid gap-3 border-y border-border py-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5"
         >
           <label className="grid gap-1 text-xs text-muted-foreground">
-            {locale === 'zh' ? '关键词搜索' : 'Search'}
+            {t.search}
             <input
               name="q"
               defaultValue={filters.query || ''}
-              placeholder={locale === 'zh' ? '标题、商家或配置关键词...' : 'Title, provider, specs...'}
+              placeholder={t.searchPlaceholder}
               className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
           </label>
@@ -236,7 +236,7 @@ export default async function OffersPage({
                   <div className="flex flex-wrap items-center gap-1.5">
                     {offer.couponCode && (
                       <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {locale === 'zh' ? '优惠码' : 'Code'}: {offer.couponCode}
+                        {t.couponCode}: {offer.couponCode}
                       </span>
                     )}
                     {offer.isLimitedStock && (

@@ -25,7 +25,7 @@ export function PriceHistory({
   points: PricePoint[];
   currency: string;
 }): React.JSX.Element {
-  const { locale } = useLocale();
+  const { locale, dictionary } = useLocale();
   const values = points
     .filter((point): point is PricePoint & { priceCents: number } => point.priceCents !== null)
     .reverse();
@@ -33,9 +33,7 @@ export function PriceHistory({
   if (values.length < 2) {
     return (
       <div className="rounded-xl border border-border bg-card p-6 text-muted-foreground/80">
-        {locale === 'zh'
-          ? '至少两次库存检查后才会显示价格历史。'
-          : 'Price history will appear after at least two stock checks.'}
+        {dictionary.plan.priceHistoryHint}
       </div>
     );
   }
@@ -87,7 +85,7 @@ export function PriceHistory({
       <div className="mt-2 flex justify-between font-mono text-xs text-muted-foreground/80">
         <span>{isoDate(first.checkedAt)}</span>
         <span>
-          {values.length} {locale === 'zh' ? '次检查' : 'checks'}
+          {values.length} {dictionary.plan.checkCount}
         </span>
         <span>{isoDate(last.checkedAt)}</span>
       </div>

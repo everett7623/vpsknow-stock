@@ -132,7 +132,7 @@ export default async function ProviderDetailPage({
             </span>
             {isStale && (
               <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                {locale === 'zh' ? '数据超过 30 分钟未更新' : 'Stale (>30m)'}
+                {t.staleWarning}
               </span>
             )}
           </p>

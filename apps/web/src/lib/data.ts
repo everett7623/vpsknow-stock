@@ -1,10 +1,17 @@
 import { cache } from 'react';
 import { prisma, Prisma } from '@vpsknow/database';
 import {
+  ACTIVE_PROVIDER_SLUGS,
   generateShortLinkSlug,
+  isActiveProviderSlug,
   resolveAffiliateProviderSlug,
   resolveRegion,
 } from '@vpsknow/shared';
+
+const activeProviderWhere = {
+  isActive: true,
+  slug: { in: [...ACTIVE_PROVIDER_SLUGS] as string[] },
+};
 
 const providerInclude = {
   products: { orderBy: { priceCents: 'asc' as const } },
@@ -44,7 +51,7 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 export async function getProviders(): Promise<ProviderWithProducts[]> {
   if (!hasDatabase) return [];
   return prisma.provider.findMany({
-    where: { isActive: true },
+    where: activeProviderWhere,
     orderBy: { name: 'asc' },
     include: providerInclude,
   });
@@ -52,6 +59,7 @@ export async function getProviders(): Promise<ProviderWithProducts[]> {
 
 export const getProviderBySlug = cache(async (slug: string): Promise<ProviderWithProducts | null> => {
   if (!hasDatabase) return null;
+  if (!isActiveProviderSlug(slug)) return null;
   return prisma.provider.findFirst({
     where: { slug, isActive: true },
     include: providerInclude,
@@ -61,6 +69,7 @@ export const getProviderBySlug = cache(async (slug: string): Promise<ProviderWit
 export const getProductDetail = cache(
   async (providerSlug: string, productId: string): Promise<ProductDetail | null> => {
     if (!hasDatabase) return null;
+    if (!isActiveProviderSlug(providerSlug)) return null;
     return prisma.product.findFirst({
       where: {
         productId,
@@ -78,7 +87,7 @@ export async function getLatestRestocks(
   return prisma.stockEvent.findMany({
     where: {
       eventType: 'restock',
-      product: { provider: { isActive: true } },
+      product: { provider: activeProviderWhere },
     },
     orderBy: { detectedAt: 'desc' },
     take: limit,
@@ -93,7 +102,7 @@ export async function getRecentlySoldOut(
   return prisma.stockEvent.findMany({
     where: {
       eventType: 'sold_out',
-      product: { provider: { isActive: true } },
+      product: { provider: activeProviderWhere },
     },
     orderBy: { detectedAt: 'desc' },
     take: limit,
@@ -108,7 +117,7 @@ export async function getRecentStockEvents(
   return prisma.stockEvent.findMany({
     where: {
       eventType: { in: ['restock', 'sold_out'] },
-      product: { provider: { isActive: true } },
+      product: { provider: activeProviderWhere },
     },
     take: limit,
     orderBy: { detectedAt: 'desc' },
@@ -312,17 +321,19 @@ export const getStockSummary = cache(async (): Promise<ProviderStockSummary[]> =
     ORDER BY p.name ASC
   `);
 
-  return rows.map((row) => ({
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    website: row.website,
-    tier: row.tier,
-    totalProducts: Number(row.totalProducts),
-    inStockCount: Number(row.inStockCount),
-    unknownCount: Number(row.unknownCount),
-    lastCheckedAt: row.lastCheckedAt,
-  }));
+  return rows
+    .filter((row) => isActiveProviderSlug(row.slug))
+    .map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      website: row.website,
+      tier: row.tier,
+      totalProducts: Number(row.totalProducts),
+      inStockCount: Number(row.inStockCount),
+      unknownCount: Number(row.unknownCount),
+      lastCheckedAt: row.lastCheckedAt,
+    }));
 });
 
 function isSafeHttpUrl(value: string): boolean {

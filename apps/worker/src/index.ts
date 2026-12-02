@@ -50,17 +50,12 @@ async function bootstrap(): Promise<void> {
     },
   );
 
-  // 11:00 Beijing time (UTC+8) daily in-stock digest for the public channel.
-  // Use attempts: 1 to avoid duplicating already-sent chunks on partial failure.
-  await maintenanceQueue.upsertJobScheduler(
-    'daily-stock-digest',
-    { pattern: '0 3 * * *' },
-    {
-      name: 'daily-stock-digest',
-      data: {},
-      opts: { attempts: 1 },
-    },
-  );
+  // Daily channel digest disabled — restock alerts already cover the value.
+  // Remove any leftover BullMQ scheduler so production stops after redeploy.
+  const removedDailyDigest = await maintenanceQueue.removeJobScheduler('daily-stock-digest');
+  if (removedDailyDigest) {
+    logger.info('Removed daily-stock-digest scheduler');
+  }
 
   await offerQueue.removeJobScheduler('discover-lowendtalk-offers');
   await offerQueue.upsertJobScheduler(

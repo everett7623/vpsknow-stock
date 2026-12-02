@@ -175,11 +175,20 @@ export type Dictionary = {
     cpu2: string;
     cpu4: string;
     cpu8: string;
+    pageOf: string;
+    pagination: string;
+    previous: string;
+    next: string;
+    showingRange: string;
+    currencyFilterTip: string;
   };
   offers: {
     eyebrow: string;
     title: string;
     subtitle: string;
+    search: string;
+    searchPlaceholder: string;
+    couponCode: string;
     provider: string;
     allProviders: string;
     category: string;
@@ -221,6 +230,7 @@ export type Dictionary = {
     stockMonitor: string;
     subscribeTelegram: string;
     lastChecked: string;
+    staleWarning: string;
     statusUnknown: string;
     availablePlans: string;
     noInStock: string;
@@ -244,6 +254,8 @@ export type Dictionary = {
     stock: string;
     specifications: string;
     priceHistory: string;
+    priceHistoryHint: string;
+    checkCount: string;
     stockTimeline: string;
     noTransitions: string;
     restocked: string;
@@ -442,11 +454,20 @@ const zh: Dictionary = {
     cpu2: '≥ 2 vCPU',
     cpu4: '≥ 4 vCPU',
     cpu8: '≥ 8 vCPU',
+    pageOf: '第 {current}/{total} 页',
+    pagination: '分页导航',
+    previous: '上一页',
+    next: '下一页',
+    showingRange: '显示第 {from}–{to} 条，共 {total} 个套餐',
+    currencyFilterTip: '提示：请先选择具体币种（如 USD / CNY / EUR）后再按价格区间筛选。',
   },
   offers: {
     eyebrow: '精选 VPS 优惠',
     title: '最新 VPS 优惠',
     subtitle: '精选 VPS 优惠，含价格、机房与下单链接。',
+    search: '关键词搜索',
+    searchPlaceholder: '标题、商家或配置关键词...',
+    couponCode: '优惠码',
     provider: '商家',
     allProviders: '全部商家',
     category: '类型',
@@ -488,6 +509,7 @@ const zh: Dictionary = {
     stockMonitor: '库存监控',
     subscribeTelegram: 'Telegram 订阅',
     lastChecked: '最近检查：',
+    staleWarning: '数据超过 30 分钟未更新',
     statusUnknown: '状态未知',
     availablePlans: '有货套餐',
     noInStock: '暂无有货套餐。',
@@ -511,6 +533,8 @@ const zh: Dictionary = {
     stock: '库存',
     specifications: '规格',
     priceHistory: '价格历史',
+    priceHistoryHint: '至少两次库存检查后才会显示价格历史。',
+    checkCount: '次检查',
     stockTimeline: '库存时间线',
     noTransitions: '暂无库存状态变更记录。',
     restocked: '补货',
@@ -710,11 +734,21 @@ const en: Dictionary = {
     cpu2: '≥ 2 vCPU',
     cpu4: '≥ 4 vCPU',
     cpu8: '≥ 8 vCPU',
+    pageOf: 'Page {current}/{total}',
+    pagination: 'Pagination',
+    previous: 'Previous',
+    next: 'Next',
+    showingRange: 'Showing {from}–{to} of {total} plans',
+    currencyFilterTip:
+      'Note: Choose a specific currency (e.g. USD / EUR / CNY) to apply min/max monthly price filters.',
   },
   offers: {
     eyebrow: 'CURATED VPS DEALS',
     title: 'Latest VPS Offers',
     subtitle: 'Curated VPS deals with pricing, locations, and order links.',
+    search: 'Search',
+    searchPlaceholder: 'Title, provider, specs...',
+    couponCode: 'Code',
     provider: 'Provider',
     allProviders: 'All providers',
     category: 'Category',
@@ -756,6 +790,7 @@ const en: Dictionary = {
     stockMonitor: 'Stock monitor',
     subscribeTelegram: 'Subscribe on Telegram',
     lastChecked: 'Last checked: ',
+    staleWarning: 'Stale (>30m)',
     statusUnknown: 'Status Unknown',
     availablePlans: 'Available Plans',
     noInStock: 'No in-stock plans.',
@@ -780,6 +815,8 @@ const en: Dictionary = {
     stock: 'Stock',
     specifications: 'Specifications',
     priceHistory: 'Price History',
+    priceHistoryHint: 'Price history will appear after at least two stock checks.',
+    checkCount: 'checks',
     stockTimeline: 'Stock Timeline',
     noTransitions: 'No stock transitions recorded yet.',
     restocked: 'Restocked',

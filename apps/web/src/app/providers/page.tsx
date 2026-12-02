@@ -884,15 +884,15 @@ export default async function ProvidersPage({
                   <span className="pb-2 text-xs text-muted-foreground/80">
                     {products.length} {t.shown}
                     {totalPages > 1
-                      ? ` · ${locale === 'zh' ? `第 ${currentPage}/${totalPages} 页` : `Page ${currentPage}/${totalPages}`}`
+                      ? ` · ${t.pageOf
+                          .replace('{current}', String(currentPage))
+                          .replace('{total}', String(totalPages))}`
                       : ''}
                   </span>
                 </div>
                 {priceFilterIgnored && (
                   <p className="sm:col-span-2 lg:col-span-3 xl:col-span-4 2xl:col-span-5 text-xs text-warning">
-                    {locale === 'zh'
-                      ? '提示：请先选择具体币种（如 USD / CNY / EUR）后再按价格区间筛选。'
-                      : 'Note: Choose a specific currency (e.g. USD / EUR / CNY) to apply min/max monthly price filters.'}
+                    {t.currencyFilterTip}
                   </p>
                 )}
               </form>
@@ -1138,13 +1138,14 @@ export default async function ProvidersPage({
 
               {totalPages > 1 && (
                 <nav
-                  aria-label={locale === 'zh' ? '分页导航' : 'Pagination'}
+                  aria-label={t.pagination}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
                 >
                   <span className="text-xs text-muted-foreground">
-                    {locale === 'zh'
-                      ? `显示第 ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, products.length)} 条，共 ${products.length} 个套餐`
-                      : `Showing ${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, products.length)} of ${products.length} plans`}
+                    {t.showingRange
+                      .replace('{from}', String(pageStart + 1))
+                      .replace('{to}', String(Math.min(pageStart + PAGE_SIZE, products.length)))
+                      .replace('{total}', String(products.length))}
                   </span>
                   <div className="flex items-center gap-2">
                     {currentPage > 1 ? (
@@ -1152,11 +1153,11 @@ export default async function ProvidersPage({
                         href={`/providers${buildQuery({ ...sharedParams, page: String(currentPage - 1) })}`}
                         className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted"
                       >
-                        {locale === 'zh' ? '上一页' : 'Previous'}
+                        {t.previous}
                       </Link>
                     ) : (
                       <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
-                        {locale === 'zh' ? '上一页' : 'Previous'}
+                        {t.previous}
                       </span>
                     )}
                     <span className="font-mono text-xs text-muted-foreground">
@@ -1167,11 +1168,11 @@ export default async function ProvidersPage({
                         href={`/providers${buildQuery({ ...sharedParams, page: String(currentPage + 1) })}`}
                         className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted"
                       >
-                        {locale === 'zh' ? '下一页' : 'Next'}
+                        {t.next}
                       </Link>
                     ) : (
                       <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
-                        {locale === 'zh' ? '下一页' : 'Next'}
+                        {t.next}
                       </span>
                     )}
                   </div>
