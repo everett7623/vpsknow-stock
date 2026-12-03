@@ -32,7 +32,7 @@ export function StockBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${STYLES[availability]} ${pulseClass}`}
+      className={`inline-flex items-center whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${STYLES[availability]} ${pulseClass}`}
     >
       {labels[availability]}
     </span>

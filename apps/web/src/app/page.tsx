@@ -51,7 +51,7 @@ function EventCard({
   const currentlyInStock = currentAvailability === 'in';
 
   return (
-    <article className="rounded-lg border border-border bg-card p-4">
+    <article className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-muted-foreground/40">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <StockBadge
           inStock={event.product.inStock}
@@ -65,7 +65,7 @@ function EventCard({
           {event.product.provider.name}
         </Link>
         <span
-          className="ml-auto text-xs text-muted-foreground/70"
+          className="ml-auto text-xs tabular-nums text-muted-foreground/70"
           title={formatDate(event.detectedAt, locale)}
         >
           {formatRelativeTime(event.detectedAt, Date.now(), locale)}
@@ -76,7 +76,7 @@ function EventCard({
           {event.product.planName}
         </Link>
       </h3>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm tabular-nums text-muted-foreground">
         {event.product.location} · {formatPrice(event.product, locale)}
       </p>
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
@@ -125,26 +125,26 @@ function OfferCard({
       : `${offer.currency || 'USD'} ${(offer.priceCents / 100).toFixed(2)}${billing}`;
 
   return (
-    <article className="rounded-lg border border-border bg-card p-4">
+    <article className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-muted-foreground/40">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground/80">
           {offer.provider || dictionary.home.offerFallback}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           {offer.couponCode && (
-            <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            <span className="whitespace-nowrap rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               {offer.couponCode}
             </span>
           )}
           {offer.isLimitedStock && (
-            <span className="rounded bg-orange-100 px-2 py-0.5 text-xs text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+            <span className="whitespace-nowrap rounded bg-orange-100 px-2 py-0.5 text-xs text-orange-700 dark:bg-orange-950 dark:text-orange-300">
               {dictionary.offerTag.limitedBadge}
             </span>
           )}
         </div>
       </div>
       <h3 className="mt-2 font-semibold text-foreground">{offer.title}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-sm tabular-nums text-muted-foreground">
         {offer.locations.join(', ') || dictionary.home.unspecified} · {priceDisplay}
       </p>
       <div className="mt-3 flex gap-3 text-sm">
@@ -185,10 +185,10 @@ export default async function HomePage(): Promise<React.JSX.Element> {
     <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
       <div className="mx-auto w-full max-w-[1440px] space-y-10">
         <header className="space-y-4 pb-2 pt-6 text-center sm:pt-8">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             VPSKnow Stock
           </h1>
-          <p className="mx-auto max-w-2xl text-base text-muted-foreground sm:text-lg">
+          <p className="mx-auto max-w-2xl text-pretty text-base text-muted-foreground sm:text-lg">
             {t.tagline}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -196,7 +196,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
               href={BOT_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-stock-strong"
+              className="inline-flex rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-colors hover:bg-stock-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t.getAlerts}
             </a>
@@ -204,13 +204,13 @@ export default async function HomePage(): Promise<React.JSX.Element> {
               href={CHANNEL_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40"
+              className="inline-flex rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t.offersChannel}
             </a>
             <Link
               href="/providers"
-              className="inline-flex rounded-lg px-3 py-2.5 text-sm font-medium text-stock hover:text-stock-strong"
+              className="inline-flex rounded-lg px-3 py-2.5 text-sm font-medium text-stock hover:text-stock-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {t.browseStock}
             </Link>
@@ -251,7 +251,7 @@ export default async function HomePage(): Promise<React.JSX.Element> {
                       style={{ width: `${ratio}%` }}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
                     <span className="font-mono text-stock">
                       {provider.inStockCount} {t.inStockCount}
                     </span>

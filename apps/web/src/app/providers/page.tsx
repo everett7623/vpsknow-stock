@@ -617,7 +617,7 @@ export default async function ProvidersPage({
                   <select
                     name="mode"
                     defaultValue={specsMode}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="minimum">{t.minimum}</option>
                     <option value="exact">{t.exact}</option>
@@ -628,7 +628,7 @@ export default async function ProvidersPage({
                   <select
                     name="stock"
                     defaultValue={stock}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{dictionary.common.all}</option>
                     <option value="in">{dictionary.stock.inStock}</option>
@@ -641,7 +641,7 @@ export default async function ProvidersPage({
                   <select
                     name="region"
                     defaultValue={region}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allRegions}</option>
                     {listRegions().map((item) => (
@@ -656,7 +656,7 @@ export default async function ProvidersPage({
                   <select
                     name="location"
                     defaultValue={location}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allLocations}</option>
                     {locations.map((item) => (
@@ -671,7 +671,7 @@ export default async function ProvidersPage({
                   <select
                     name="category"
                     defaultValue={category}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allTypes}</option>
                     {categories.map((item) => (
@@ -686,7 +686,7 @@ export default async function ProvidersPage({
                   <select
                     name="line"
                     defaultValue={line}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allLines}</option>
                     {lineTypes.map((item) => (
@@ -702,7 +702,7 @@ export default async function ProvidersPage({
                   <select
                     name="ram"
                     defaultValue={ram}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     {presets.ram.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -716,7 +716,7 @@ export default async function ProvidersPage({
                   <select
                     name="storage"
                     defaultValue={storage}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     {presets.storage.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -730,7 +730,7 @@ export default async function ProvidersPage({
                   <select
                     name="disk"
                     defaultValue={disk}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     {presets.disk.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -744,7 +744,7 @@ export default async function ProvidersPage({
                   <select
                     name="bw"
                     defaultValue={bw}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     {presets.bandwidth.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -758,7 +758,7 @@ export default async function ProvidersPage({
                   <select
                     name="cpu"
                     defaultValue={cpu}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     {presets.cpu.map((preset) => (
                       <option key={preset.value} value={preset.value}>
@@ -772,7 +772,7 @@ export default async function ProvidersPage({
                   <select
                     name="ipv4"
                     defaultValue={ipv4Filter}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{dictionary.common.any}</option>
                     <option value="yes">{t.included}</option>
@@ -784,7 +784,7 @@ export default async function ProvidersPage({
                   <select
                     name="billing"
                     defaultValue={billing}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allCycles}</option>
                     {billingCycles.map((item) => (
@@ -799,7 +799,7 @@ export default async function ProvidersPage({
                   <select
                     name="currency"
                     defaultValue={currency}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allCurrencies}</option>
                     {currencies.map((item) => (
@@ -814,7 +814,7 @@ export default async function ProvidersPage({
                   <select
                     name="offer"
                     defaultValue={offer}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="all">{t.allOffers}</option>
                     <option value="special">{dictionary.offerTag.special}</option>
@@ -832,7 +832,7 @@ export default async function ProvidersPage({
                     step="0.01"
                     defaultValue={minPrice}
                     placeholder={currency === 'all' ? dictionary.common.chooseCurrency : `${dictionary.common.anyCurrency} ${currency}`}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground/80">
@@ -844,7 +844,7 @@ export default async function ProvidersPage({
                     step="0.01"
                     defaultValue={maxPrice}
                     placeholder={currency === 'all' ? dictionary.common.chooseCurrency : `${dictionary.common.anyCurrency} ${currency}`}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground/80">
@@ -852,7 +852,7 @@ export default async function ProvidersPage({
                   <select
                     name="sort"
                     defaultValue={sort}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
                     <option value="price_asc">{t.sortPriceAsc}</option>
                     <option value="price_desc">{t.sortPriceDesc}</option>
@@ -865,7 +865,7 @@ export default async function ProvidersPage({
                     name="q"
                     defaultValue={query}
                     placeholder={t.searchPlaceholder}
-                    className="w-full rounded border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded border border-border bg-background px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   />
                 </label>
                 <div className="flex flex-wrap items-end gap-3 sm:col-span-2 xl:col-span-2 2xl:col-span-1">
@@ -881,7 +881,7 @@ export default async function ProvidersPage({
                   >
                     {dictionary.common.reset}
                   </Link>
-                  <span className="pb-2 text-xs text-muted-foreground/80">
+                  <span className="pb-2 text-xs tabular-nums text-muted-foreground/80">
                     {products.length} {t.shown}
                     {totalPages > 1
                       ? ` · ${t.pageOf

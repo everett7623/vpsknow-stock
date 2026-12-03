@@ -1,0 +1,46 @@
+---
+description: 设计相关任务的技能路由。做网页视觉、改版、图表、幻灯片、克隆站点或 Stitch 设计时应用。
+globs: apps/web/**/*.{tsx,ts,css},**/*DESIGN.md,**/*SITE.md
+alwaysApply: false
+---
+
+# Design Skills Router — VPSKnow Stock
+
+本仓库已在 `.agents/skills/` 植入设计技能包。**不要一次全开**；按任务选一个主技能，最多再加一个细节技能。
+
+## 本站默认立场
+
+- `stock.vpsknow.com` 是运营型库存站（Operate），不是营销落地页。
+- 优先沿用现有视觉语言、组件与 Tailwind 体系；禁止用营销落地页套路重做整站。
+- 全局已有 `impeccable` / 本地 `ui-ux-pro-max`；与新技能冲突时，**以本站既有设计 + 本路由为准**。
+
+## 怎么选
+
+| 场景 | 主技能 | 可选增强 |
+|------|--------|----------|
+| 打磨现有页面细节（字体/间距/色/微交互） | `better-ui` 或对应 `better-*` | `interface-review` |
+| 专业 UI/UX 规范与反 AI 模板风 | `ui-ux-pro-max` | `ui-styling` |
+| **明确要求**全新营销页 / 反 AI 味新页 | `hallmark`（须用户点名或 `/hallmark`） | — |
+| **明确要求**公司级落地页艺术指导 | `design-taste-frontend` | — |
+| 3D 沉浸滚动落地页 | `scroll-world`（需 Higgsfield；本站默认不用） | — |
+| HTML 演示文稿 | `frontend-slides` 或 `slides` | — |
+| 架构/流程图出版级可视化 | `diagram-design` | `archify` |
+| 代码/方案 → 交互图 | `archify` | `archify-pr`（PR 漫游） |
+| 按 URL 复现站点 | `clone-website` | — |
+| Google Stitch 设计流 | `stitch-*`（需 Stitch MCP + API Key） | `design-md` / `site-md` |
+| Logo/Banner/品牌物料 | `design-toolkit` / `banner-design` / `brand` | — |
+
+## 硬约束
+
+1. 未点名 `hallmark` / `design-taste-frontend` / `scroll-world` 时，**不要**用它们重做现有页面。
+2. 不要把紫色霓虹、玻璃拟态、居中大卡片堆叠、装饰 emoji 当默认审美。
+3. Stitch 技能依赖 MCP；未配置时改用本地 `ui-ux-pro-max` / `better-ui`，并提示用户配置 `STITCH_API_KEY`。
+4. `scroll-world` 依赖外部视频生成计费；本站日常 UI 任务禁止自动启用。
+5. 技术设计文档（schema/API/任务拆解）继续用全局 `/design`，不要和 `design-toolkit` 混淆。
+
+## 调用示例
+
+- 「把 providers 页排版再精致一点」→ `better-layout` + `better-typography`
+- 「首页看起来太 AI」→ `ui-ux-pro-max` 或用户点名后 `/hallmark audit`
+- 「画 worker 架构图」→ `diagram-design` 或 `archify`
+- 「做融资 PPT」→ `frontend-slides`

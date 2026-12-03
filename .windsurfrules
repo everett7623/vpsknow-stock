@@ -1,6 +1,6 @@
 # Windsurf Rules for VPSKnow Stock
 
-> 完整开发指南见 `CLAUDE.md`
+> 完整开发指南与设计技能路由见 `AGENTS.md`（视觉规范见 `DESIGN.md`）
 
 ## 项目信息
 
@@ -103,4 +103,4 @@ Worker 调度任务 → Adapter 抓取 → Engine 处理 → 连续确认 → �
 
 ---
 
-**详细文档**: `CLAUDE.md` 包含完整的数据流、生命周期、部署指南等信息。
+**详细文档**: `AGENTS.md` 包含完整的数据流、生命周期、设计技能路由与部署指南。

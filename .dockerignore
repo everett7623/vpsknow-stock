@@ -18,5 +18,8 @@ backups
 docs
 scripts
 _codex_tmp
+.agents
+.cursor
+skills-lock.json
 *.md
 *.xlsx

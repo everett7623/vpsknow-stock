@@ -1,6 +1,6 @@
 # Cursor Rules for VPSKnow Stock
 
-> 本项目的完整开发指南请参考 `CLAUDE.md`
+> 本项目的完整开发指南与设计技能路由请参考 `AGENTS.md`（以及 `.cursor/rules/design-skills-router.mdc`、`DESIGN.md`）
 
 ## 快速参考
 
@@ -44,4 +44,4 @@ pnpm db:migrate   # 创建并应用 migration
 
 ---
 
-**完整文档**: 请阅读 `CLAUDE.md` 了解详细的架构说明、开发指南和部署流程。
+**完整文档**: 请阅读 `AGENTS.md` 了解详细的架构说明、开发指南、设计技能路由与部署流程。

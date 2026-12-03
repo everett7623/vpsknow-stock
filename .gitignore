@@ -22,6 +22,10 @@ backups/
 *.swp
 *.swo
 
+# Project agent skills (large; reinstall via scripts/install-design-skills.ps1)
+.agents/skills/
+skills-lock.json
+
 # OS
 .DS_Store
 Thumbs.db

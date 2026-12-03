@@ -72,6 +72,7 @@ pnpm --filter worker dev        # Start only worker
 pnpm --filter bot dev           # Start only bot
 pnpm lint                       # Lint all packages
 pnpm typecheck                  # TypeScript strict check
+pnpm format                     # Format all files with Prettier
 pnpm test                       # Run all tests (vitest)
 pnpm --filter providers test    # Test adapters only
 
@@ -79,13 +80,28 @@ pnpm --filter providers test    # Test adapters only
 pnpm --filter database db:generate  # Generate Prisma client
 pnpm --filter database db:push      # Apply schema to DB
 pnpm --filter database db:deploy    # Apply versioned migrations in production
-pnpm --filter database db:seed      # Seed initial data (3 providers)
+pnpm --filter database db:seed      # Seed initial data
 pnpm --filter database studio       # Open Prisma Studio
 
 # Docker (local infrastructure)
 docker compose up -d            # Start PostgreSQL + Redis
 docker compose down             # Stop all services
+
+# Production operations (on VPS)
+docker compose -f docker-compose.production.yml up -d --build
+docker compose -f docker-compose.production.yml logs -f worker
+./scripts/backup-postgres.sh
+./scripts/restore-postgres.sh backups/postgres-*.dump
+./scripts/verify-production.sh
 ```
+
+---
+
+## Core Data Flow & Stock Lifecycle
+
+1. **Stock Monitoring**: Worker schedules provider checks via BullMQ → Provider adapters fetch stock → Stock engine (`apps/worker/src/stock-engine.ts`) updates `Product.consecutiveConfirm` (increments on in-stock, resets on OOS) → fires restock only when `consecutiveConfirm >= CONSECUTIVE_CONFIRMS_REQUIRED` (2) and outside `RESTOCK_COOLDOWN_MS` (60 min, gated by `Product.lastStockChangeAt`) → notifies Telegram channel + matching subscribers.
+2. **Offer Discovery**: Worker schedules LET scraping → LET parser extracts offers → Offers engine scores and filters → pushes to `@vpsknow_offers`.
+3. **Subscriptions**: Users interact with `@vpsknow_stock_bot` (`/start`, `/subscribe`, `/unsubscribe`, `/settings`) → Bot stores preferences in DB → Worker notifies matching subscribers on restock events.
 
 ---
 
@@ -168,6 +184,7 @@ Phase 2 adds: GreenCloudVPS, SpartanHost, VMISS, V.PS, SaltyFish
 - Keep Restock and Offer as distinct event types for formatting and Bot subscriptions.
 - Format: structured text with emoji, not raw data dumps.
 - Order links use `stock.vpsknow.com/go/{slug}` (`buildStockGoUrl`). Do not publish `go.uukk.de` short links.
+- Rate limit: avoid more than ~20 messages/minute to channels.
 
 ### Database
 - Schema lives in `packages/database/prisma/schema.prisma`.
@@ -262,10 +279,41 @@ interface ProviderAdapter {
 
 ---
 
+## Design Skills Router & Visual Standards
+
+> Single source of truth for all agents (Antigravity, Cursor, Claude Code, Codex). Cursor-specific glob router also lives in `.cursor/rules/design-skills-router.mdc`.
+
+- **Visual baseline**: Read `DESIGN.md` before changing `apps/web` UI. `stock.vpsknow.com` is an **operational stock-monitoring site (Operate)**, not a marketing landing page. Preserve its clean light/dark palette, tabular data density, and Tailwind CSS 4 token architecture.
+- **Local skill pack**: 10 design skill sources (47 skill folders) live in `.agents/skills/` (git-ignored; install/refresh via `pwsh ./scripts/install-design-skills.ps1`). **Never load all skills at once** — pick 1 primary skill + at most 1 polish skill per task:
+
+| Task | Primary Skill | Optional Companion |
+|------|--------------|--------------------|
+| Polish existing UI (type/spacing/color/micro-interactions) | `better-ui` or matching `better-*` | `interface-review` |
+| UI/UX audit & anti-template system | `ui-ux-pro-max` | `ui-styling` |
+| **Explicitly requested** anti-AI new marketing page | `hallmark` (only when user names it) | — |
+| **Explicitly requested** company-grade landing art direction | `design-taste-frontend` | — |
+| 3D scroll cinematic landing page | `scroll-world` (paid Higgsfield; disabled by default) | — |
+| HTML presentations / pitch decks | `frontend-slides` or `slides` | — |
+| Publication-grade architecture / flow diagrams | `diagram-design` | `archify` |
+| Interactive code/system explainer diagrams | `archify` | `archify-pr` |
+| Clone a reference URL into local code | `clone-website` | — |
+| Google Stitch workflow | `stitch-*` (requires `STITCH_API_KEY` MCP) | `design-md` / `site-md` |
+| Brand / Logo / Banner assets | `design-toolkit` / `banner-design` / `brand` | — |
+
+- **Hard constraints**:
+  1. Never redesign existing `stock.vpsknow.com` pages with `hallmark`, `design-taste-frontend`, or `scroll-world` unless explicitly requested by name.
+  2. Never introduce neon blue/purple gradients, glowing borders, glassmorphism, decorative background blobs, or emoji clutter.
+  3. If Stitch MCP (`STITCH_API_KEY`) is unavailable, fall back to `ui-ux-pro-max` / `better-ui` and inform the user.
+  4. Keep technical architecture/schema design docs on the global `/design` workflow (do not confuse with `design-toolkit`).
+
+---
+
 ## Reference Documents
 
+- `DESIGN.md` — Visual design system, tokens, typography, and component standards for `apps/web`
 - `docs/TASKS.md` — Full development roadmap with all phases and detailed tasks
 - `docs/SPEC.md` — Technical specification (DB schema, interfaces, message formats)
+- `docs/DEPLOYMENT.md` — Production deployment procedures
 - `README.md` — Public-facing project overview
 
 ---
