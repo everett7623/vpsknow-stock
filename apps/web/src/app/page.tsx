@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import type { Offer } from '@vpsknow/database';
 import { allowedOfferSourceUrl } from '@vpsknow/shared';
 import { StockBadge } from '@/components/stock-badge';
@@ -26,6 +27,10 @@ import {
 } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 const BOT_URL = botSubscribeUrl();
 const CHANNEL_URL = 'https://t.me/vpsknow_offers';
@@ -180,9 +185,38 @@ export default async function HomePage(): Promise<React.JSX.Element> {
       getRecentStockEvents(10),
     ]);
   const t = dictionary.home;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: 'VPSKnow Stock',
+        url: siteUrl,
+        description: dictionary.meta.description,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteUrl}/providers?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        name: 'VPSKnow',
+        url: 'https://vpsknow.com',
+        sameAs: [CHANNEL_URL],
+      },
+    ],
+  };
 
   return (
     <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
+        }}
+      />
       <div className="mx-auto w-full max-w-[1440px] space-y-10">
         <header className="space-y-4 pb-2 pt-6 text-center sm:pt-8">
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">

@@ -39,6 +39,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: dictionary.meta.stockTitle,
     description: dictionary.meta.stockDescription,
+    alternates: { canonical: '/providers' },
+    openGraph: {
+      title: dictionary.meta.stockTitle,
+      description: dictionary.meta.stockDescription,
+    },
   };
 }
 

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@vpsknow/database';
+import { ACTIVE_PROVIDER_SLUGS } from '@vpsknow/shared';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
 export const revalidate = 3600;
@@ -8,7 +9,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const hasDatabase = Boolean(process.env.DATABASE_URL);
   const providers = hasDatabase
     ? await prisma.provider.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          slug: { in: [...ACTIVE_PROVIDER_SLUGS] as string[] },
+        },
         orderBy: { name: 'asc' },
         select: {
           slug: true,

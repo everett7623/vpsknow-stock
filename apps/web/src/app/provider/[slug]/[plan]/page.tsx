@@ -100,25 +100,46 @@ export default async function ProductDetailPage({
           : t.soldOutStatus,
     ],
   ];
-  const productUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com'}/provider/${product.provider.slug}/${encodeURIComponent(product.productId)}`;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
+  const productUrl = `${siteUrl}/provider/${product.provider.slug}/${encodeURIComponent(product.productId)}`;
+  const offerSchema: Record<string, unknown> = {
+    '@type': 'Offer',
+    url: productUrl,
+    priceCurrency: product.currency,
+    price: (product.priceCents / 100).toFixed(2),
+  };
+  if (availability === 'in') {
+    offerSchema.availability = 'https://schema.org/InStock';
+  } else if (availability === 'out') {
+    offerSchema.availability = 'https://schema.org/OutOfStock';
+  }
   const structuredData = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.planName,
-    description: `${product.cpu || 'VPS'}, ${formatRam(product.ramMb, dictionary.common.na)}, ${product.location}`,
-    brand: { '@type': 'Brand', name: product.provider.name },
-    offers: {
-      '@type': 'Offer',
-      url: productUrl,
-      priceCurrency: product.currency,
-      price: (product.priceCents / 100).toFixed(2),
-      availability:
-        availability === 'in'
-          ? 'https://schema.org/InStock'
-          : availability === 'unknown'
-            ? 'https://schema.org/LimitedAvailability'
-            : 'https://schema.org/OutOfStock',
-    },
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'VPSKnow Stock', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: t.stock, item: `${siteUrl}/providers` },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: product.provider.name,
+            item: `${siteUrl}/provider/${product.provider.slug}`,
+          },
+          { '@type': 'ListItem', position: 4, name: product.planName, item: productUrl },
+        ],
+      },
+      {
+        '@type': 'Product',
+        name: product.planName,
+        sku: product.productId,
+        category: product.category,
+        description: `${product.cpu || 'VPS'}, ${formatRam(product.ramMb, dictionary.common.na)}, ${product.location}`,
+        brand: { '@type': 'Brand', name: product.provider.name },
+        offers: offerSchema,
+      },
+    ],
   };
 
   return (
@@ -154,7 +175,7 @@ export default async function ProductDetailPage({
               <p className="mt-2 text-muted-foreground">{product.location} · {product.provider.name}</p>
             </div>
             <div className="sm:text-right">
-              <p className="font-mono text-2xl font-bold text-stock">{formatPrice(product, locale)}</p>
+              <p className="font-mono text-2xl font-bold tabular-nums text-stock">{formatPrice(product, locale)}</p>
               {availability === 'in' && product.orderUrl ? (
                 <a
                   href={getProductOrderUrl(product.provider.slug, product.productId)}
@@ -184,7 +205,7 @@ export default async function ProductDetailPage({
             {specs.map(([label, value]) => (
               <div key={label} className="bg-card p-4">
                 <dt className="text-xs uppercase tracking-wide text-muted-foreground/80">{label}</dt>
-                <dd className="mt-1 font-mono text-sm text-foreground">{value}</dd>
+                <dd className="mt-1 font-mono text-sm tabular-nums text-foreground">{value}</dd>
               </div>
             ))}
           </dl>
@@ -219,7 +240,7 @@ export default async function ProductDetailPage({
                     <span className={restock ? 'text-stock' : manual ? 'text-warning' : 'text-danger'}>
                       {restock ? t.restocked : manual ? t.manualOverride : t.soldOut}
                     </span>
-                    <time className="w-full font-mono text-xs text-muted-foreground/80 sm:ml-auto sm:w-auto">
+                    <time className="w-full font-mono text-xs tabular-nums text-muted-foreground/80 sm:ml-auto sm:w-auto">
                       {formatDate(event.detectedAt, locale)}
                     </time>
                   </li>

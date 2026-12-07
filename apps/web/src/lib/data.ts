@@ -7,6 +7,11 @@ import {
   resolveAffiliateProviderSlug,
   resolveRegion,
 } from '@vpsknow/shared';
+import { withTtlCache } from './ttl-cache';
+
+const STOCK_CACHE_TTL_MS = 30_000;
+const OFFERS_CACHE_TTL_MS = 60_000;
+const FILTER_OPTIONS_CACHE_TTL_MS = 120_000;
 
 const activeProviderWhere = {
   isActive: true,
@@ -50,11 +55,13 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 
 export async function getProviders(): Promise<ProviderWithProducts[]> {
   if (!hasDatabase) return [];
-  return prisma.provider.findMany({
-    where: activeProviderWhere,
-    orderBy: { name: 'asc' },
-    include: providerInclude,
-  });
+  return withTtlCache('providers:active', STOCK_CACHE_TTL_MS, () =>
+    prisma.provider.findMany({
+      where: activeProviderWhere,
+      orderBy: { name: 'asc' },
+      include: providerInclude,
+    }),
+  );
 }
 
 export const getProviderBySlug = cache(async (slug: string): Promise<ProviderWithProducts | null> => {
@@ -84,70 +91,80 @@ export async function getLatestRestocks(
   limit = 10,
 ): Promise<StockEventWithProduct[]> {
   if (!hasDatabase) return [];
-  return prisma.stockEvent.findMany({
-    where: {
-      eventType: 'restock',
-      product: { provider: activeProviderWhere },
-    },
-    orderBy: { detectedAt: 'desc' },
-    take: limit,
-    include: stockEventInclude,
-  });
+  return withTtlCache(`stock:restocks:${limit}`, STOCK_CACHE_TTL_MS, () =>
+    prisma.stockEvent.findMany({
+      where: {
+        eventType: 'restock',
+        product: { provider: activeProviderWhere },
+      },
+      orderBy: { detectedAt: 'desc' },
+      take: limit,
+      include: stockEventInclude,
+    }),
+  );
 }
 
 export async function getRecentlySoldOut(
   limit = 10,
 ): Promise<StockEventWithProduct[]> {
   if (!hasDatabase) return [];
-  return prisma.stockEvent.findMany({
-    where: {
-      eventType: 'sold_out',
-      product: { provider: activeProviderWhere },
-    },
-    orderBy: { detectedAt: 'desc' },
-    take: limit,
-    include: stockEventInclude,
-  });
+  return withTtlCache(`stock:soldout:${limit}`, STOCK_CACHE_TTL_MS, () =>
+    prisma.stockEvent.findMany({
+      where: {
+        eventType: 'sold_out',
+        product: { provider: activeProviderWhere },
+      },
+      orderBy: { detectedAt: 'desc' },
+      take: limit,
+      include: stockEventInclude,
+    }),
+  );
 }
 
 export async function getRecentStockEvents(
   limit = 20,
 ): Promise<StockEventWithProduct[]> {
   if (!hasDatabase) return [];
-  return prisma.stockEvent.findMany({
-    where: {
-      eventType: { in: ['restock', 'sold_out'] },
-      product: { provider: activeProviderWhere },
-    },
-    take: limit,
-    orderBy: { detectedAt: 'desc' },
-    include: stockEventInclude,
-  });
+  return withTtlCache(`stock:events:${limit}`, STOCK_CACHE_TTL_MS, () =>
+    prisma.stockEvent.findMany({
+      where: {
+        eventType: { in: ['restock', 'sold_out'] },
+        product: { provider: activeProviderWhere },
+      },
+      take: limit,
+      orderBy: { detectedAt: 'desc' },
+      include: stockEventInclude,
+    }),
+  );
 }
 
 export async function getRecentOffers(limit = 30) {
   if (!hasDatabase) return [];
-  return prisma.offer.findMany({
-    where: {
-      source: { in: ['lowendtalk', 'lowendbox', 'lowendspirit'] },
-      confidence: { gte: 0.6 },
-      isLimitedStock: false,
-    },
-    orderBy: { postedAt: 'desc' },
-    take: limit,
-  });
+  return withTtlCache(`offers:recent:${limit}`, OFFERS_CACHE_TTL_MS, () =>
+    prisma.offer.findMany({
+      where: {
+        source: { in: ['lowendtalk', 'lowendbox', 'lowendspirit'] },
+        confidence: { gte: 0.6 },
+        isLimitedStock: false,
+      },
+      orderBy: { postedAt: 'desc' },
+      take: limit,
+    }),
+  );
 }
 
 export async function getLimitedOffers(limit = 30) {
   if (!hasDatabase) return [];
-  return prisma.offer.findMany({
-    where: {
-      confidence: { gte: 0.6 },
-      isLimitedStock: true,
-    },
-    orderBy: { postedAt: 'desc' },
-    take: limit,
-  });
+  return withTtlCache(`offers:limited:${limit}`, OFFERS_CACHE_TTL_MS, () =>
+    prisma.offer.findMany({
+      where: {
+        confidence: { gte: 0.6 },
+        isLimitedStock: true,
+      },
+      orderBy: { postedAt: 'desc' },
+      take: limit,
+    }),
+  );
 }
 
 export type OfferSort = 'newest' | 'price_asc' | 'price_desc';
@@ -239,40 +256,42 @@ export async function getOfferFilterOptions(): Promise<OfferFilterOptions> {
     return { providers: [], categories: [], locations: [], billingCycles: [] };
   }
 
-  const eligible = { confidence: { gte: 0.6 } };
-  const [providerRows, categoryRows, locationRows, billingRows] = await Promise.all([
-    prisma.offer.findMany({
-      where: { ...eligible, provider: { not: null } },
-      select: { provider: true },
-      distinct: ['provider'],
-    }),
-    prisma.offer.findMany({
-      where: { ...eligible, category: { not: null } },
-      select: { category: true },
-      distinct: ['category'],
-    }),
-    prisma.$queryRaw<Array<{ location: string }>>(Prisma.sql`
-      SELECT DISTINCT unnest(locations) AS location
-      FROM offers
-      WHERE confidence >= 0.6
-      ORDER BY location ASC
-    `),
-    prisma.offer.findMany({
-      where: { ...eligible, billingCycle: { not: null } },
-      select: { billingCycle: true },
-      distinct: ['billingCycle'],
-    }),
-  ]);
-  const values = <T>(items: T[]): T[] => [...new Set(items)].sort();
+  return withTtlCache('offers:filter-options', FILTER_OPTIONS_CACHE_TTL_MS, async () => {
+    const eligible = { confidence: { gte: 0.6 } };
+    const [providerRows, categoryRows, locationRows, billingRows] = await Promise.all([
+      prisma.offer.findMany({
+        where: { ...eligible, provider: { not: null } },
+        select: { provider: true },
+        distinct: ['provider'],
+      }),
+      prisma.offer.findMany({
+        where: { ...eligible, category: { not: null } },
+        select: { category: true },
+        distinct: ['category'],
+      }),
+      prisma.$queryRaw<Array<{ location: string }>>(Prisma.sql`
+        SELECT DISTINCT unnest(locations) AS location
+        FROM offers
+        WHERE confidence >= 0.6
+        ORDER BY location ASC
+      `),
+      prisma.offer.findMany({
+        where: { ...eligible, billingCycle: { not: null } },
+        select: { billingCycle: true },
+        distinct: ['billingCycle'],
+      }),
+    ]);
+    const values = <T>(items: T[]): T[] => [...new Set(items)].sort();
 
-  return {
-    providers: values(providerRows.flatMap((offer) => (offer.provider ? [offer.provider] : []))),
-    categories: values(categoryRows.flatMap((offer) => (offer.category ? [offer.category] : []))),
-    locations: locationRows.map((row) => row.location).filter(Boolean),
-    billingCycles: values(
-      billingRows.flatMap((offer) => (offer.billingCycle ? [offer.billingCycle] : [])),
-    ),
-  };
+    return {
+      providers: values(providerRows.flatMap((offer) => (offer.provider ? [offer.provider] : []))),
+      categories: values(categoryRows.flatMap((offer) => (offer.category ? [offer.category] : []))),
+      locations: locationRows.map((row) => row.location).filter(Boolean),
+      billingCycles: values(
+        billingRows.flatMap((offer) => (offer.billingCycle ? [offer.billingCycle] : [])),
+      ),
+    };
+  });
 }
 
 export interface ProviderStockSummary {
@@ -291,49 +310,51 @@ export interface ProviderStockSummary {
 export const getStockSummary = cache(async (): Promise<ProviderStockSummary[]> => {
   if (!hasDatabase) return [];
 
-  const rows = await prisma.$queryRaw<
-    Array<{
-      id: string;
-      slug: string;
-      name: string;
-      website: string;
-      tier: string;
-      totalProducts: bigint;
-      inStockCount: bigint;
-      unknownCount: bigint;
-      lastCheckedAt: Date | null;
-    }>
-  >(Prisma.sql`
-    SELECT
-      p.id,
-      p.slug,
-      p.name,
-      p.website,
-      p.tier,
-      COUNT(pr.id) AS "totalProducts",
-      COUNT(pr.id) FILTER (WHERE pr."availabilitySource" <> 'catalog' AND pr."inStock" = true) AS "inStockCount",
-      COUNT(pr.id) FILTER (WHERE pr."availabilitySource" = 'catalog') AS "unknownCount",
-      MAX(pr."lastCheckedAt") AS "lastCheckedAt"
-    FROM providers p
-    LEFT JOIN products pr ON pr."providerId" = p.id
-    WHERE p."isActive" = true
-    GROUP BY p.id, p.slug, p.name, p.website, p.tier
-    ORDER BY p.name ASC
-  `);
+  return withTtlCache('stock:summary', STOCK_CACHE_TTL_MS, async () => {
+    const rows = await prisma.$queryRaw<
+      Array<{
+        id: string;
+        slug: string;
+        name: string;
+        website: string;
+        tier: string;
+        totalProducts: bigint;
+        inStockCount: bigint;
+        unknownCount: bigint;
+        lastCheckedAt: Date | null;
+      }>
+    >(Prisma.sql`
+      SELECT
+        p.id,
+        p.slug,
+        p.name,
+        p.website,
+        p.tier,
+        COUNT(pr.id) AS "totalProducts",
+        COUNT(pr.id) FILTER (WHERE pr."availabilitySource" <> 'catalog' AND pr."inStock" = true) AS "inStockCount",
+        COUNT(pr.id) FILTER (WHERE pr."availabilitySource" = 'catalog') AS "unknownCount",
+        MAX(pr."lastCheckedAt") AS "lastCheckedAt"
+      FROM providers p
+      LEFT JOIN products pr ON pr."providerId" = p.id
+      WHERE p."isActive" = true
+      GROUP BY p.id, p.slug, p.name, p.website, p.tier
+      ORDER BY p.name ASC
+    `);
 
-  return rows
-    .filter((row) => isActiveProviderSlug(row.slug))
-    .map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      website: row.website,
-      tier: row.tier,
-      totalProducts: Number(row.totalProducts),
-      inStockCount: Number(row.inStockCount),
-      unknownCount: Number(row.unknownCount),
-      lastCheckedAt: row.lastCheckedAt,
-    }));
+    return rows
+      .filter((row) => isActiveProviderSlug(row.slug))
+      .map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        website: row.website,
+        tier: row.tier,
+        totalProducts: Number(row.totalProducts),
+        inStockCount: Number(row.inStockCount),
+        unknownCount: Number(row.unknownCount),
+        lastCheckedAt: row.lastCheckedAt,
+      }));
+  });
 });
 
 function isSafeHttpUrl(value: string): boolean {

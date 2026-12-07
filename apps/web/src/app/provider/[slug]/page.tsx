@@ -93,10 +93,43 @@ export default async function ProviderDetailPage({
   const inStockProductsSorted = pinPromoThenPrice(inStockProducts);
   const outOfStockProductsSorted = pinPromoThenPrice(outOfStockProducts);
   const unknownProductsSorted = pinPromoThenPrice(unknownProducts);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'VPSKnow Stock', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: dictionary.nav.stock, item: `${siteUrl}/providers` },
+          { '@type': 'ListItem', position: 3, name: provider.name, item: `${siteUrl}/provider/${provider.slug}` },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: `${provider.name} VPS Plans`,
+        numberOfItems: provider.products.length,
+        itemListElement: [...inStockProductsSorted, ...outOfStockProductsSorted, ...unknownProductsSorted]
+          .slice(0, 30)
+          .map((product, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: product.planName,
+            url: `${siteUrl}/provider/${provider.slug}/${encodeURIComponent(product.productId)}`,
+          })),
+      },
+    ],
+  };
 
   return (
     <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
-      <div className="mx-auto w-full max-w-[1600px] space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
+        }}
+      />
+      <div className="mx-auto w-full max-w-[1440px] space-y-8">
         <Link href={`/providers?p=${provider.slug}`} className="text-muted-foreground transition-colors hover:text-foreground">
           {t.stockMonitor}
         </Link>

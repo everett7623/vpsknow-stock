@@ -20,11 +20,8 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { locale, dictionary } = await getDictionary();
-  const title =
-    locale === 'zh'
-      ? `${dictionary.offers.title} | VPSKnow Stock`
-      : `${dictionary.offers.title} | VPSKnow Stock`;
+  const { dictionary } = await getDictionary();
+  const title = dictionary.offers.title;
   return {
     title,
     description: dictionary.offers.subtitle,
@@ -105,15 +102,38 @@ export default async function OffersPage({
   const minPrice = filters.minPriceCents === undefined ? '' : (filters.minPriceCents / 100).toString();
   const maxPrice = filters.maxPriceCents === undefined ? '' : (filters.maxPriceCents / 100).toString();
   const formKey = JSON.stringify(filters);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://stock.vpsknow.com';
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: t.title,
+    description: t.subtitle,
+    url: `${siteUrl}/offers`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: offers.length,
+      itemListElement: offers.slice(0, 20).map((offer, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: offer.title,
+      })),
+    },
+  };
 
   return (
     <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
-      <div className="mx-auto w-full max-w-[1600px] space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
+        }}
+      />
+      <div className="mx-auto w-full max-w-[1440px] space-y-8">
         <header className="space-y-2">
           <div>
             <p className="text-sm font-medium text-warning">{t.eyebrow}</p>
-            <h1 className="mt-1 text-3xl font-bold text-foreground">{t.title}</h1>
-            <p className="mt-2 text-muted-foreground">{t.subtitle}</p>
+            <h1 className="mt-1 text-balance text-3xl font-bold tracking-tight text-foreground">{t.title}</h1>
+            <p className="mt-2 text-pretty text-muted-foreground">{t.subtitle}</p>
           </div>
         </header>
 
@@ -128,19 +148,19 @@ export default async function OffersPage({
               name="q"
               defaultValue={filters.query || ''}
               placeholder={t.searchPlaceholder}
-              className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="h-10 min-w-0 rounded border border-border bg-card px-3 text-base text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
             />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.provider}
-            <select name="provider" defaultValue={filters.provider || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="provider" defaultValue={filters.provider || ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.allProviders}</option>
               {options.providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.category}
-            <select name="category" defaultValue={filters.category || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="category" defaultValue={filters.category || ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.allCategories}</option>
               {options.categories.map((category) => (
                 <option key={category} value={category}>
@@ -151,7 +171,7 @@ export default async function OffersPage({
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.region}
-            <select name="region" defaultValue={filters.region || 'all'} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="region" defaultValue={filters.region || 'all'} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="all">{t.allRegions}</option>
               {listRegions().map((region) => (
                 <option key={region} value={region}>
@@ -162,14 +182,14 @@ export default async function OffersPage({
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.location}
-            <select name="location" defaultValue={filters.location || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="location" defaultValue={filters.location || ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.allLocations}</option>
               {options.locations.map((location) => <option key={location} value={location}>{location}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.billing}
-            <select name="billing" defaultValue={filters.billingCycle || ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="billing" defaultValue={filters.billingCycle || ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.allBilling}</option>
               {options.billingCycles.map((billingCycle) => (
                 <option key={billingCycle} value={billingCycle}>
@@ -180,67 +200,67 @@ export default async function OffersPage({
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.network}
-            <select name="ipv4" defaultValue={filters.ipv4 ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="ipv4" defaultValue={filters.ipv4 ? '1' : ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.anyNetwork}</option>
               <option value="1">{t.ipv4Included}</option>
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.availability}
-            <select name="limited" defaultValue={filters.limitedOnly ? '1' : ''} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="limited" defaultValue={filters.limitedOnly ? '1' : ''} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="">{t.anyStock}</option>
               <option value="1">{t.limitedOnly}</option>
             </select>
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.minPrice}
-            <input name="minPrice" type="number" min="0" max={maxPrice || undefined} step="0.01" defaultValue={minPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+            <input name="minPrice" type="number" min="0" max={maxPrice || undefined} step="0.01" defaultValue={minPrice} placeholder={t.any} className="h-10 min-w-0 rounded border border-border bg-card px-3 text-base text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.maxPrice}
-            <input name="maxPrice" type="number" min={minPrice || '0'} step="0.01" defaultValue={maxPrice} placeholder={t.any} className="h-10 min-w-0 border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+            <input name="maxPrice" type="number" min={minPrice || '0'} step="0.01" defaultValue={maxPrice} placeholder={t.any} className="h-10 min-w-0 rounded border border-border bg-card px-3 text-base text-foreground placeholder:text-muted-foreground/60 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm" />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t.sort}
-            <select name="sort" defaultValue={filters.sort || 'newest'} className="h-10 border border-border bg-card px-3 text-sm text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select name="sort" defaultValue={filters.sort || 'newest'} className="h-10 rounded border border-border bg-card px-3 text-base text-foreground focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm">
               <option value="newest">{t.newest}</option>
               <option value="price_asc">{t.priceAsc}</option>
               <option value="price_desc">{t.priceDesc}</option>
             </select>
           </label>
           <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-4 xl:col-span-5">
-            <button type="submit" className="h-10 bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-stock-strong">
+            <button type="submit" className="h-10 rounded bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-stock-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {dictionary.common.applyFilters}
             </button>
-            <Link href="/offers" className="h-10 px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/offers" className="h-10 rounded px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {dictionary.common.reset}
             </Link>
-            <span className="w-full py-2 text-sm text-muted-foreground/80 sm:ml-auto sm:w-auto">
+            <span className="w-full py-2 text-sm tabular-nums text-muted-foreground/80 sm:ml-auto sm:w-auto">
               {offers.length} {t.count}
             </span>
           </div>
         </form>
 
         {offers.length === 0 ? (
-          <div className="border border-border bg-card p-8 text-center text-muted-foreground">
+          <div className="rounded-lg border border-border bg-card p-8 text-center text-muted-foreground">
             {t.noMatch}
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {offers.map((offer) => (
-              <article key={offer.id} className="rounded-lg border border-border bg-card p-5">
+              <article key={offer.id} className="rounded-lg border border-border bg-card p-5 transition-colors hover:border-muted-foreground/40">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
                     {offer.provider || t.offerFallback}
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {offer.couponCode && (
-                      <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span className="whitespace-nowrap rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                         {t.couponCode}: {offer.couponCode}
                       </span>
                     )}
                     {offer.isLimitedStock && (
-                      <span className="rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+                      <span className="whitespace-nowrap rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
                         {dictionary.offerTag.limitedBadge}
                       </span>
                     )}
@@ -253,7 +273,7 @@ export default async function OffersPage({
                 <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
                   <div>
                     <p className="text-xs text-muted-foreground/80">{t.price}</p>
-                    <p className="font-mono text-stock">
+                    <p className="font-mono tabular-nums text-stock">
                       {formatOfferPrice(
                         offer.priceCents,
                         offer.priceText,
