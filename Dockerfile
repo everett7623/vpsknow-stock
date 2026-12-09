@@ -2,7 +2,8 @@ FROM node:22-alpine AS build
 
 WORKDIR /app
 
-RUN corepack enable
+ENV COREPACK_HOME=/usr/local/share/corepack
+RUN corepack enable && corepack prepare pnpm@11.6.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps ./apps
@@ -21,8 +22,9 @@ FROM mcr.microsoft.com/playwright:v1.62.0-noble AS worker-runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV COREPACK_HOME=/usr/local/share/corepack
 
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@11.6.0 --activate && chmod -R a+rX /usr/local/share/corepack
 
 COPY --from=build --chown=pwuser:pwuser /app /app
 
@@ -35,8 +37,9 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV COREPACK_HOME=/usr/local/share/corepack
 
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@11.6.0 --activate && chmod -R a+rX /usr/local/share/corepack
 
 COPY --from=build --chown=node:node /app /app
 
