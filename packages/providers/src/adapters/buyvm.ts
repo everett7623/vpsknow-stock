@@ -161,6 +161,8 @@ export class BuyVMAdapter implements ProviderAdapter {
             ? 'Storage'
             : 'SSD';
 
+      const isUnmetered = /\b(?:unmetered|unlimited)\b/i.test(features);
+
       results.push({
         provider: this.slug,
         productId: pid
@@ -183,6 +185,7 @@ export class BuyVMAdapter implements ProviderAdapter {
         orderUrl: orderHref
           ? new URL(orderHref, PORTAL).href
           : `${PORTAL}/cart.php?gid=${gid}`,
+        ...(isUnmetered ? { displaySpecs: { bandwidth: 'Unmetered' } } : {}),
       });
     });
 

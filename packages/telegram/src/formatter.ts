@@ -88,14 +88,26 @@ function formatPrice(result: StockResult): string {
   return `${billingCycleLabel(result.billingCycle)} ${amount}`;
 }
 
+function formatCompactBandwidth(result: StockResult): string | null {
+  const label = result.displaySpecs?.bandwidth?.trim();
+  if (label) {
+    if (/^(?:unmetered|unlimited)$/i.test(label)) return '无限流量';
+    return label;
+  }
+  if (result.bandwidthTb >= 100) return '无限流量';
+  if (result.bandwidthTb >= 1) return `${result.bandwidthTb}TB`;
+  if (result.bandwidthTb > 0) return `${Math.round(result.bandwidthTb * 1000)}GB`;
+  return null;
+}
+
 function formatCompactSpecs(result: StockResult): string {
   const display = result.displaySpecs;
   const storage = display?.storage ?? `${result.storageGb}GB-${result.storageType || 'SSD'}`;
-  const bandwidth = display?.bandwidth ?? `${result.bandwidthTb}TB`;
+  const bandwidth = formatCompactBandwidth(result);
   const port = display?.port;
   const parts = [result.cpu.replace(/\s+/g, ''), formatRam(result.ramMb), storage];
   if (port) parts.push(port);
-  parts.push(bandwidth);
+  if (bandwidth) parts.push(bandwidth);
   return parts.join(' / ');
 }
 

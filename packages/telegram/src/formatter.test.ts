@@ -97,6 +97,23 @@ describe('Telegram message formatters', () => {
     expect(message).not.toContain('0.488 TB');
   });
 
+  it('formats unmetered bandwidth as 无限流量 and omits 0TB when unknown', () => {
+    const unmetered = formatRestockMessage({
+      ...stockResult,
+      bandwidthTb: 0,
+      displaySpecs: { bandwidth: 'Unmetered' },
+    });
+    expect(unmetered).toContain('• 配置：1Core / 1GB / 20GB-SSD / 无限流量');
+    expect(unmetered).not.toContain('0TB');
+
+    const unknownBw = formatRestockMessage({
+      ...stockResult,
+      bandwidthTb: 0,
+    });
+    expect(unknownBw).toContain('• 配置：1Core / 1GB / 20GB-SSD');
+    expect(unknownBw).not.toContain('0TB');
+  });
+
   it('builds an HTML sold-out edit that strikes through the original restock', () => {
     const original = formatRestockMessage(
       stockResult,
