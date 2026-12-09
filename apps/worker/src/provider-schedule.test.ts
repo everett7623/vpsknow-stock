@@ -19,13 +19,13 @@ describe('provider scheduling allowlist', () => {
     expect(isMonitoredProvider('digitalvirt')).toBe(true);
     expect(isMonitoredProvider('tudcloud')).toBe(true);
     expect(isMonitoredProvider('orangevps')).toBe(true);
+    expect(isMonitoredProvider('vmrack')).toBe(true);
     expect(isMonitoredProvider('alphavps')).toBe(false);
     expect(isMonitoredProvider('kuroit')).toBe(false);
     expect(isMonitoredProvider('alwyzon')).toBe(false);
     expect(isMonitoredProvider('clouvider')).toBe(false);
     expect(isMonitoredProvider('onidel')).toBe(false);
     expect(isMonitoredProvider('hncloud')).toBe(false);
-    expect(isMonitoredProvider('vmrack')).toBe(false);
     expect(isMonitoredProvider('servarica')).toBe(false);
     expect(isMonitoredProvider('webhorizon')).toBe(false);
     expect(isMonitoredProvider('crunchbits')).toBe(false);

@@ -34,12 +34,27 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { dictionary } = await getDictionary();
+function hasProviderQueryParams(params: SearchParams): boolean {
+  return Object.entries(params).some(([key, value]) => {
+    if (!value) return false;
+    if (key === 'page' && value === '1') return false;
+    if (value === 'all') return false;
+    return true;
+  });
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const [{ dictionary }, params] = await Promise.all([getDictionary(), searchParams]);
+  const isFiltered = hasProviderQueryParams(params);
   return {
     title: dictionary.meta.stockTitle,
     description: dictionary.meta.stockDescription,
     alternates: { canonical: '/providers' },
+    ...(isFiltered ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: dictionary.meta.stockTitle,
       description: dictionary.meta.stockDescription,

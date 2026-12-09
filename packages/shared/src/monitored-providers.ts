@@ -36,6 +36,8 @@ export const MONITORED_PROVIDERS = [
   { slug: 'digitalvirt', name: 'DigitalVirt', intervalMs: 180_000 },
   { slug: 'tudcloud', name: 'Tudcloud', intervalMs: 180_000 },
   { slug: 'orangevps', name: 'OrangeVPS', intervalMs: 180_000 },
+  // Re-enabled after /pricing __NUXT_DATA__ parser rewrite (2026-12)
+  { slug: 'vmrack', name: 'VMRack', intervalMs: 300_000 },
   // CF-blocked T0 WHMCS providers (affiliate links active for Offers; stock scrape needs proxy):
   // alphavps: Cloudflare challenge on alphavps.com/clients (set ALPHAVPS_PROXY_URL once adapter added).
   // kuroit: Cloudflare security verification on my.kuroit.com (set KUROIT_PROXY_URL once adapter added).

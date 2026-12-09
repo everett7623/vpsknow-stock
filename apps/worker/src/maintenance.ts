@@ -1,6 +1,6 @@
 import { prisma } from '@vpsknow/database';
 
-export const STOCK_CHECK_RETENTION_DAYS = 30;
+export const STOCK_CHECK_RETENTION_DAYS = 14;
 export const OFFER_DELIVERY_RETENTION_DAYS = 30;
 export const TELEGRAM_MESSAGE_RETENTION_DAYS = 90;
 export const AFFILIATE_CLICK_RETENTION_DAYS = 180;
