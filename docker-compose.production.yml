@@ -54,12 +54,14 @@ services:
       retries: 12
 
   migrate:
+    image: vpsknow-stock-runtime:latest
     init: true
     <<: *default-security
     logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile
+      target: runtime
     command:
       - sh
       - -c
@@ -74,6 +76,7 @@ services:
     restart: "no"
 
   worker:
+    image: vpsknow-stock-worker:latest
     init: true
     <<: *default-security
     logging: *default-logging
@@ -125,14 +128,12 @@ services:
     stop_grace_period: 30s
 
   bot:
+    image: vpsknow-stock-runtime:latest
     init: true
     <<: *default-security
     logging: *default-logging
     mem_limit: 512m
     pids_limit: 128
-    build:
-      context: .
-      dockerfile: Dockerfile
     command: pnpm --filter @vpsknow/bot start
     restart: unless-stopped
     environment:
@@ -148,14 +149,12 @@ services:
     stop_grace_period: 30s
 
   web:
+    image: vpsknow-stock-runtime:latest
     init: true
     <<: *default-security
     logging: *default-logging
     mem_limit: 1024m
     pids_limit: 128
-    build:
-      context: .
-      dockerfile: Dockerfile
     command: pnpm --filter @vpsknow/web start
     restart: unless-stopped
     environment:

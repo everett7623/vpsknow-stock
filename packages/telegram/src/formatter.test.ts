@@ -7,11 +7,7 @@ import {
   formatSoldOutEditMessage,
 } from './formatter.js';
 
-const footer = [
-  '🌐 stock.vpsknow.com',
-  '📢 @vpsknow_offers',
-  '🤖 @vpsknow_stock_bot',
-].join('\n');
+const footer = '🌐 stock.vpsknow.com | 📢 @vpsknow_offers | 🤖 @vpsknow_stock_bot';
 
 const stockResult: StockResult = {
   provider: 'BuyVM',
@@ -41,13 +37,15 @@ describe('Telegram message formatters', () => {
       new Date('2026-08-04T05:28:00.000Z'),
     );
 
-    expect(message).toContain('🟢 补货 · BuyVM');
-    expect(message).toContain('📦 Slice 1024');
+    expect(message).toContain('🟢 <b>补货 · BuyVM</b>');
+    expect(message).toContain('📦 <b>Slice 1024</b>');
     expect(message).toContain('• 机房：Las Vegas');
     expect(message).toContain('• 配置：1Core / 1GB / 20GB-SSD / 1TB');
-    expect(message).toContain('• 价格：月付 $3.50');
+    expect(message).toContain('• 价格：<b>月付 $3.50</b>');
     expect(message).toContain('• 状态：有货');
-    expect(message).toContain('🔗 购买：https://stock.vpsknow.com/go/buyvm-slice-1024-lv');
+    expect(message).toContain(
+      '🔗 <a href="https://stock.vpsknow.com/go/buyvm-slice-1024-lv">立即购买</a>',
+    );
     expect(message).toContain('⏱ 北京时间 2026/08/04 13:28:00');
     expect(message).toContain('#补货 #BuyVM #Las_Vegas #vps');
     expect(message.endsWith(footer)).toBe(true);
@@ -63,7 +61,7 @@ describe('Telegram message formatters', () => {
   ])('formats merchant currency %s without relabeling it as USD', (currency, expected) => {
     const message = formatRestockMessage({ ...stockResult, currency });
 
-    expect(message).toContain(`• 价格：${expected}`);
+    expect(message).toContain(`• 价格：<b>${expected}</b>`);
   });
 
   it('formats optional VPS specifications with provider source units', () => {
@@ -95,7 +93,7 @@ describe('Telegram message formatters', () => {
 
     expect(message).toContain('• 线路：CN2 GIA');
     expect(message).toContain('• 配置：1core@EPYCMilan / 2GB / 20GB NVMe RAID-10 / 500Mbps / 500GB');
-    expect(message).toContain('• 价格：月付 $25.00');
+    expect(message).toContain('• 价格：<b>月付 $25.00</b>');
     expect(message).not.toContain('0.488 TB');
   });
 
@@ -134,12 +132,12 @@ describe('Telegram message formatters', () => {
       orderUrl,
     });
 
-    expect(message).toContain('🔥 新优惠 · ExampleHost');
-    expect(message).toContain(`🔗 购买：${orderUrl}`);
-    expect(message).toContain(`🔗 来源：${originalUrl}`);
-    expect(message).toContain('📍 机房：Los Angeles');
-    expect(message).toContain('💰 价格：起 $12.00/年');
-    expect(message).toContain('🎟 优惠码：FLASH26');
+    expect(message).toContain('🔥 <b>新优惠 · ExampleHost</b>');
+    expect(message).toContain(`<a href="${orderUrl}">立即购买</a>`);
+    expect(message).toContain(`<a href="${originalUrl}">查看原帖（LowEndTalk）</a>`);
+    expect(message).toContain('• 机房：Los Angeles');
+    expect(message).toContain('• 价格：<b>$12.00/年起</b>');
+    expect(message).toContain('• 优惠码：<code>FLASH26</code>');
     expect(message).toContain('#优惠 #ExampleHost #VPS #Los_Angeles');
     expect(message).not.toContain('go.uukk.de');
     expect(message.endsWith(footer)).toBe(true);
@@ -160,8 +158,8 @@ describe('Telegram message formatters', () => {
       orderUrl: null,
     });
 
-    expect(message).not.toContain('🔗 购买：');
-    expect(message).toContain(`🔗 来源：${originalUrl}`);
+    expect(message).not.toContain('立即购买');
+    expect(message).toContain(`<a href="${originalUrl}">查看原帖（LowEndTalk）</a>`);
     expect(message.endsWith(footer)).toBe(true);
   });
 
@@ -179,8 +177,8 @@ describe('Telegram message formatters', () => {
       orderUrl: 'https://example.com/order',
     });
 
-    expect(message).toContain('🔗 购买：https://example.com/order');
-    expect(message).not.toContain('🔗 来源：');
+    expect(message).toContain('<a href="https://example.com/order">立即购买</a>');
+    expect(message).not.toContain('查看原帖');
     expect(message).not.toContain('poorvps');
   });
 

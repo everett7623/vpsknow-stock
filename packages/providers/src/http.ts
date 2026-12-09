@@ -122,9 +122,12 @@ function fetchWithCurl(url: string, proxyUrl?: string): Promise<CurlResult> {
       { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024, timeout: REQUEST_TIMEOUT_MS + 2_000 },
       (error, stdout, stderr) => {
         if (error) {
-          const detail = stderr ? `: ${stderr.trim()}` : '';
+          const rawDetail = stderr ? stderr.trim() : error.message;
+          const safeDetail = proxyUrl
+            ? rawDetail.replaceAll(proxyUrl, redactProxyUrl(proxyUrl))
+            : rawDetail;
           const proxyHint = proxyUrl ? ` via ${redactProxyUrl(proxyUrl)}` : '';
-          reject(new Error(`${error.message}${detail}${proxyHint}`));
+          reject(new Error(`${safeDetail}${proxyHint}`));
           return;
         }
 
@@ -150,26 +153,21 @@ export async function fetchProviderHtml(
   const proxyUrl = options.proxyUrl ?? resolveProviderProxyUrl(provider);
 
   // Node fetch has no built-in proxy support here — route proxied requests through curl.
+  // If the proxy itself is unreachable, fall back to direct fetch so a dead shared proxy
+  // does not take down non-CF providers.
+  let proxyFailure: string | null = null;
   if (proxyUrl) {
-    let fallback: CurlResult;
     try {
-      fallback = await fetchWithCurl(url, proxyUrl);
+      const fallback = await fetchWithCurl(url, proxyUrl);
+      if (fallback.status >= 200 && fallback.status < 300 && !isChallengePage(fallback.html)) {
+        return fallback.html;
+      }
+      proxyFailure = isChallengePage(fallback.html)
+        ? 'curl returned a challenge page'
+        : `curl HTTP ${fallback.status}`;
     } catch (error) {
-      throw new Error(
-        `${provider} proxied request failed for ${url} via ${redactProxyUrl(proxyUrl)}: ${errorMessage(error)}`,
-      );
+      proxyFailure = errorMessage(error);
     }
-
-    if (fallback.status >= 200 && fallback.status < 300 && !isChallengePage(fallback.html)) {
-      return fallback.html;
-    }
-
-    const fallbackFailure = isChallengePage(fallback.html)
-      ? 'curl returned a challenge page'
-      : `curl HTTP ${fallback.status}`;
-    throw new Error(
-      `${provider} proxied request failed for ${url} via ${redactProxyUrl(proxyUrl)}: ${fallbackFailure}`,
-    );
   }
 
   let nativeFailure = 'unknown fetch failure';
@@ -193,7 +191,8 @@ export async function fetchProviderHtml(
   try {
     fallback = await fetchWithCurl(url);
   } catch (error) {
-    throw new Error(`${provider} request failed for ${url}: ${nativeFailure}; ${errorMessage(error)}`);
+    const prefix = proxyFailure ? `proxy (${proxyFailure}); ` : '';
+    throw new Error(`${provider} request failed for ${url}: ${prefix}${nativeFailure}; ${errorMessage(error)}`);
   }
 
   if (fallback.status >= 200 && fallback.status < 300 && !isChallengePage(fallback.html)) {

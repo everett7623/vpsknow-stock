@@ -440,15 +440,14 @@ describe('discoverLetOffers', () => {
     });
     expect(sendMessage).toHaveBeenCalledWith(
       '@vpsknow_offers',
-      expect.stringContaining(`🔗 来源：${discussion.url}`),
-      { disableWebPagePreview: true },
+      expect.stringContaining(`<a href="${discussion.url}">查看原帖（LowEndTalk）</a>`),
+      { parseMode: 'HTML', disableWebPagePreview: true },
     );
     const message = sendMessage.mock.calls[0]?.[1];
-    expect(message).toContain('🔗 购买：https://example.com/order');
+    expect(message).toContain('<a href="https://example.com/order">立即购买</a>');
     expect(message).not.toContain('View offer');
     expect(message).not.toContain('go.uukk.de');
-    expect(message).toContain('🌐 stock.vpsknow.com');
-    expect(message).toContain('📢 @vpsknow_offers\n🤖 @vpsknow_stock_bot');
+    expect(message).toContain('🌐 stock.vpsknow.com | 📢 @vpsknow_offers | 🤖 @vpsknow_stock_bot');
     expect(databaseMocks.telegramMessageCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({ channelId: '@vpsknow_offers', messageId: 1001 }),
     });
@@ -496,7 +495,7 @@ describe('discoverLetOffers', () => {
 
     await discoverLetOffers(redis, fetcher, dependencies);
 
-    expect(sendMessage.mock.calls[0]?.[1]).toContain('💰 价格：起 CA$16.00/年');
+    expect(sendMessage.mock.calls[0]?.[1]).toContain('• 价格：<b>CA$16.00/年起</b>');
   });
 
   it('rejects a stored offer whose URL is not from its original source', async () => {

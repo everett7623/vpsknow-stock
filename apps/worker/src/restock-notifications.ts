@@ -22,6 +22,7 @@ export async function deliverRestockNotification(
   try {
     const message = formatRestockMessage(result, shortUrl);
     const messageId = await sendChannelMessage(PUBLIC_CHANNEL_ID, message, {
+      parseMode: 'HTML',
       disableWebPagePreview: true,
     });
 

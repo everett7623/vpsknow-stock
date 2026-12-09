@@ -271,6 +271,7 @@ async function pushOffer(
   if (dependencies.offersChannelId && !offer.pushed) {
     try {
       const messageId = await dependencies.sendMessage(dependencies.offersChannelId, message, {
+        parseMode: 'HTML',
         disableWebPagePreview: true,
       });
 

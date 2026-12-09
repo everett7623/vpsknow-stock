@@ -203,6 +203,7 @@ async function attemptOfferDelivery(
   const channelId = subscription.chatId.toString();
   try {
     const messageId = await sendChannelMessage(channelId, message, {
+      parseMode: 'HTML',
       disableWebPagePreview: true,
     });
     await prisma.$transaction([

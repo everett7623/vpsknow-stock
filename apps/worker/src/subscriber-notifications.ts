@@ -88,6 +88,7 @@ export async function notifyRestockSubscribers(
       try {
         const message = formatRestockMessage(result, affiliateUrl);
         const messageId = await sendChannelMessage(channelId, message, {
+          parseMode: 'HTML',
           disableWebPagePreview: true,
         });
         await prisma.telegramMessage.create({

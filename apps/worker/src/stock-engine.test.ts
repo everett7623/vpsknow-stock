@@ -464,7 +464,7 @@ describe('processStockResults', () => {
     expect(telegramMocks.sendChannelMessage).toHaveBeenCalledWith(
       '@vpsknow_offers',
       'formatted restock message',
-      { disableWebPagePreview: true },
+      { parseMode: 'HTML', disableWebPagePreview: true },
     );
     expect(databaseMocks.telegramMessageCreate).toHaveBeenCalledWith({
       data: {
@@ -553,7 +553,7 @@ describe('processStockResults', () => {
     expect(telegramMocks.sendChannelMessage).toHaveBeenCalledWith(
       '@vpsknow_offers',
       'formatted restock message',
-      { disableWebPagePreview: true },
+      { parseMode: 'HTML', disableWebPagePreview: true },
     );
     expect(databaseMocks.stockEventUpdate).toHaveBeenCalledWith({
       where: { id: 'pending-event' },

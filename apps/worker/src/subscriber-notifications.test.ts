@@ -270,7 +270,7 @@ describe('offer subscriber delivery', () => {
     expect(telegramMocks.sendChannelMessage).toHaveBeenCalledWith(
       '200',
       'offer message',
-      { disableWebPagePreview: true },
+      { parseMode: 'HTML', disableWebPagePreview: true },
     );
     expect(databaseMocks.transaction).toHaveBeenCalledOnce();
   });

@@ -130,7 +130,7 @@ describe('stock pipeline integration', () => {
     expect(telegramMocks.sendChannelMessage).toHaveBeenCalledWith(
       '@vpsknow_offers',
       'formatted BuyVM restock',
-      { disableWebPagePreview: true },
+      { parseMode: 'HTML', disableWebPagePreview: true },
     );
     expect(databaseMocks.stockEventUpdate).toHaveBeenCalledWith({
       where: { id: 'event-restock' },
