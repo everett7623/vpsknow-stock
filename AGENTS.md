@@ -147,6 +147,12 @@ Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCl
 - [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery), VMRack (`/pricing` Nuxt JSON parser)
 - [ ] Future provider expansion backlog (next reminder, see `docs/TASKS.md`): Batch 2 T1 (`RareCloud`, `HostSlick`, `Layer.ae`, `Ethernet Servers`, `DesiVPS`, `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun`, `GigsGigsCloud`, `HostHatch`), Batch 3 Dual-ISP (`YINNET`, `SixtyNet`, `NovixLink`, `WePC`, `AaITR`), Batch 4 External AFF (`JustHost.asia/JustG`, `Time4VPS`, `Aeza`, `HostUS`, `HostEONS`, `Linveo`, `Namecrane`, `Shock Hosting`)
 
+### Known Issues & Operational Lessons (2026-12 Audit)
+- **Disk exhaustion (2026-12-08 P0)**: Root `/` on the 40 GB VPS hit 100% due to accumulated unused Docker images (11.44 GB reclaimable), local `backups/` + repo (`/opt/vpsknow/vpsknow-stock` 8.6 GB), and 30-day `stock_checks` retention (4.52 GB volumes), causing PostgreSQL `unhealthy` and site-wide 500/503. Mitigate with weekly `./scripts/cleanup-disk.sh` cron (never `--volumes`) and consider lowering `STOCK_CHECK_RETENTION_DAYS` (30 → 7–14d).
+- **Production deploy lag**: Live containers (built 2026-12-02, `migrate` exited 1) lag behind `origin/main` (`f441f38`), leaving `/llms.txt` 404, 6 T0 `/go/{slug}` + `/go/kuroit` 404, and 25 deferred-provider URLs in live `sitemap.xml` returning 404.
+- **Dependency security**: `next@15.5.20` has critical advisories (`GHSA-2xp9-vwfh-vxw4`, `GHSA-p293-qw3h-jr36`); upgrade to `next >= 15.5.24` before next production deploy.
+- **Large SSR HTML**: `/offers` (~782 KB) and `/providers` (~533 KB) send heavy HTML payloads; paginate `/offers` and trim RSC fields.
+
 ---
 
 ## Phase 1 Provider Priority

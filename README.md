@@ -61,7 +61,15 @@ docker compose -f docker-compose.production.yml logs -f worker
 ./scripts/verify-production.sh
 ```
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for first deployment and updates.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for first deployment, updates, and weekly disk maintenance (`./scripts/cleanup-disk.sh`).
+
+## Current Status & Known Issues
+
+- **Active monitoring**: 31 active providers (`MONITORED_PROVIDERS`) + VMISS Telegram preview ingest.
+- **Known operational items (2026-12)**:
+  - Schedule weekly `./scripts/cleanup-disk.sh` on the production VPS to prevent unused Docker images/build cache from filling root disk.
+  - Upgrade `next` (`15.5.20` -> `>=15.5.24`) to remediate critical Image Optimization / Windows RCE advisories before redeploying `origin/main`.
+  - Keep `reports/` local and untracked for monthly audit logs.
 
 ## License
 

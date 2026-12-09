@@ -17,7 +17,7 @@ export function SiteFooter(): React.JSX.Element {
             href={BOT_URL}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-stock hover:text-stock-strong"
+            className="rounded font-medium text-stock hover:text-stock-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {dictionary.footer.getAlerts}
           </a>
@@ -28,14 +28,17 @@ export function SiteFooter(): React.JSX.Element {
             href={CHANNEL_URL}
             target="_blank"
             rel="noreferrer"
-            className="hover:text-foreground"
+            className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {dictionary.footer.offersChannel}
           </a>
           <span className="hidden text-border sm:inline" aria-hidden>
             |
           </span>
-          <a href="https://vpsknow.com" className="hover:text-foreground">
+          <a
+            href="https://vpsknow.com"
+            className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             VPSKnow
           </a>
         </div>

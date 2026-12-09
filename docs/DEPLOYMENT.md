@@ -155,7 +155,22 @@ separate storage; a backup kept only on the application VPS does not protect
 against disk or VPS loss. Example daily cron entry:
 
 ```cron
-0 3 * * * cd /opt/vpsknow-stock && ./scripts/backup-postgres.sh >> /var/log/vpsknow-backup.log 2>&1
+0 3 * * * cd /opt/vpsknow/vpsknow-stock && ./scripts/backup-postgres.sh >> /var/log/vpsknow-backup.log 2>&1
+```
+
+## Weekly disk cleanup & capacity guard
+
+Multiple Docker builds (especially `worker-runtime` with Playwright) can accumulate
+10+ GB of unused images and fill a 40 GB VPS disk. Schedule the safe weekly cleanup
+script (prunes unused images/build cache/exited containers older than 7 days and trims
+`journald` to 200 MB, without ever touching named Docker volumes):
+
+```bash
+chmod +x ./scripts/cleanup-disk.sh
+```
+
+```cron
+30 4 * * 0 cd /opt/vpsknow/vpsknow-stock && ./scripts/cleanup-disk.sh >> /var/log/vpsknow-disk-cleanup.log 2>&1
 ```
 
 Test restoration during a maintenance window:

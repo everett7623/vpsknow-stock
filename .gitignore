@@ -55,3 +55,6 @@ test-results/
 # Ad-hoc local ops scripts
 scripts/_tmp_*
 _codex_tmp/
+
+# Local monthly audit reports (never commit to public repo)
+reports/

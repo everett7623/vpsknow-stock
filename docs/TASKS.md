@@ -1,7 +1,7 @@
 # VPSKnow Stock — Complete Development Document
 
-> Last updated: 2026-08-06
-> Status: Phase 1 — Acceptance Testing; Phase 2/3 — Complete; Phase 4 — In Progress
+> Last updated: 2026-12-09
+> Status: Phase 1 — Acceptance Testing; Phase 2/3 — Complete; Phase 4 — In Progress (2026-12 audit: disk-cleanup guard added; Next.js >=15.5.24 security bump & prod redeploy pending)
 
 ---
 
