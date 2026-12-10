@@ -37,7 +37,6 @@ cp .env.example .env
 # 编辑 .env，至少设置：
 # - TELEGRAM_BOT_TOKEN
 # - TELEGRAM_OFFERS_CHANNEL_ID
-# - TELEGRAM_ADMIN_CHAT_ID
 
 # 5. 启动所有服务
 pnpm dev

@@ -27,7 +27,7 @@ specific validation step needs it and the user has asked for that validation.
 
 - A Linux VPS with Docker Engine and the Compose plugin
 - A DNS `A` or `AAAA` record pointing the site domain to the VPS
-- Telegram bot token and channel/admin chat IDs
+- Telegram bot token and public channel ID (`@vpsknow_offers`)
 - At least 2 GB RAM recommended for the first deployment
 - TCP ports 80 and 443 open in the VPS firewall
 
@@ -49,7 +49,6 @@ ADMIN_DASHBOARD_USER=use_a_non_admin_username
 ADMIN_DASHBOARD_TOKEN=use-another-long-random-secret
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_OFFERS_CHANNEL_ID=@vpsknow_offers
-TELEGRAM_ADMIN_CHAT_ID=...
 ```
 
 Use an alphanumeric or otherwise URL-safe PostgreSQL password because Compose

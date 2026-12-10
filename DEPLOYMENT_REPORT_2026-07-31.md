@@ -65,9 +65,7 @@ POSTGRES_DB=vpsknow_stock
 
 # Telegram
 TELEGRAM_BOT_TOKEN=<REDACTED>
-TELEGRAM_STOCK_CHANNEL_ID=@vpsknow_stock
 TELEGRAM_OFFERS_CHANNEL_ID=@vpsknow_offers
-TELEGRAM_ADMIN_CHAT_ID=-1004499373985
 
 # 网站
 SITE_DOMAIN=stock.vpsknow.com
@@ -266,8 +264,7 @@ ufw status
 - 网站: https://stock.vpsknow.com
 - API 健康检查: https://stock.vpsknow.com/api/health
 - Telegram Bot: @vpsknow_stock_bot
-- 补货频道: @vpsknow_stock
-- Offers 频道: @vpsknow_offers
+- 公共推送频道: @vpsknow_offers
 
 **管理访问**:
 - SSH: `ssh root@168.119.246.220`
