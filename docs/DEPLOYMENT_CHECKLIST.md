@@ -39,7 +39,6 @@
 # Telegram
 ✅ TELEGRAM_BOT_TOKEN           # Bot API token
 ✅ TELEGRAM_OFFERS_CHANNEL_ID   # 补货和优惠公共频道 ID
-✅ TELEGRAM_ADMIN_CHAT_ID       # 管理员通知 Chat ID
 
 # 网站
 ✅ SITE_DOMAIN                  # 域名（例：stock.vpsknow.com）
