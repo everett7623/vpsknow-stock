@@ -229,7 +229,6 @@ DATABASE_URL          # PostgreSQL connection string
 REDIS_URL             # Redis connection string
 TELEGRAM_BOT_TOKEN    # Bot token from @BotFather
 TELEGRAM_OFFERS_CHANNEL_ID  # @vpsknow_offers
-TELEGRAM_ADMIN_CHAT_ID      # Admin notifications
 AFFILIATE_BASE_URL          # https://go.uukk.de
 NODE_ENV              # development | production
 LOG_LEVEL             # info | debug | warn | error

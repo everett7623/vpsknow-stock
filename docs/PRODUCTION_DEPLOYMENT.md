@@ -93,7 +93,6 @@ REDIS_URL=redis://redis:6379
 # Telegram（从 @BotFather 获取）
 TELEGRAM_BOT_TOKEN=<你的 Bot Token>
 TELEGRAM_OFFERS_CHANNEL_ID=@vpsknow_offers
-TELEGRAM_ADMIN_CHAT_ID=<你的管理员 Chat ID>
 
 # 网站
 SITE_DOMAIN=stock.vpsknow.com

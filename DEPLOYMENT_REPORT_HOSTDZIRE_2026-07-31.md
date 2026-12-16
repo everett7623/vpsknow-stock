@@ -70,8 +70,7 @@ strict-transport-security: max-age=31536000; includeSubDomains
 
 ### ✅ Telegram 通知
 - Bot Token: <REDACTED>
-- Channel: @vpsknow_stock
-- Admin Chat: -1004499373985
+- Channel: @vpsknow_offers
 
 ---
 
@@ -233,7 +232,7 @@ CPU: 4核 (AMD EPYC)
 - 网站: https://stock.vpsknow.com
 - API: https://stock.vpsknow.com/api/health
 - Telegram Bot: @vpsknow_stock_bot
-- 补货频道: @vpsknow_stock
+- 公共推送频道: @vpsknow_offers
 
 **管理访问**:
 - SSH: `ssh root@209.50.227.204`
