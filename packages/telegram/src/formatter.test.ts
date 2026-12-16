@@ -7,7 +7,9 @@ import {
   formatSoldOutEditMessage,
 } from './formatter.js';
 
-const footer = '🌐 stock.vpsknow.com | 📢 @vpsknow_offers | 🤖 @vpsknow_stock_bot';
+const htmlFooter =
+  '🌐 <a href="https://stock.vpsknow.com">补货监控站</a> | 📢 <a href="https://t.me/vpsknow_offers">补货频道</a> | 🤖 <a href="https://t.me/vpsknow_stock_bot">订阅机器人</a>';
+const plainFooter = '🌐 stock.vpsknow.com | 📢 @vpsknow_offers\n🤖 订阅机器人：@vpsknow_stock_bot';
 
 const stockResult: StockResult = {
   provider: 'BuyVM',
@@ -48,7 +50,7 @@ describe('Telegram message formatters', () => {
     );
     expect(message).toContain('⏱ 北京时间 2026/08/04 13:28:00');
     expect(message).toContain('#补货 #BuyVM #Las_Vegas #vps');
-    expect(message.endsWith(footer)).toBe(true);
+    expect(message.endsWith(htmlFooter)).toBe(true);
   });
 
   it.each([
@@ -114,7 +116,7 @@ describe('Telegram message formatters', () => {
     expect(unknownBw).not.toContain('0TB');
   });
 
-  it('builds an HTML sold-out edit that strikes through the original restock', () => {
+  it('builds an HTML sold-out edit that strikes through the original restock without duplicate header', () => {
     const original = formatRestockMessage(
       stockResult,
       'https://stock.vpsknow.com/go/buyvm-slice-1024-lv',
@@ -122,10 +124,11 @@ describe('Telegram message formatters', () => {
     );
     const edited = formatSoldOutEditMessage(original);
 
-    expect(edited).toContain('🔴 <b>已售罄</b> · 原补货通知已划掉');
-    expect(edited).toContain('<s>');
+    expect(edited).not.toContain('原补货通知已划掉');
+    expect(edited.startsWith('<s>🔴 已售罄 · BuyVM')).toBe(true);
+    expect(edited.endsWith('</s>')).toBe(true);
     expect(edited).toContain('• 状态：已售罄');
-    expect(edited).toContain('BuyVM');
+    expect(edited).toContain('🌐 补货监控站 | 📢 补货频道 | 🤖 订阅机器人');
   });
 
   it('escapes HTML when striking through sold-out content', () => {
@@ -157,7 +160,26 @@ describe('Telegram message formatters', () => {
     expect(message).toContain('• 优惠码：<code>FLASH26</code>');
     expect(message).toContain('#优惠 #ExampleHost #VPS #Los_Angeles');
     expect(message).not.toContain('go.uukk.de');
-    expect(message.endsWith(footer)).toBe(true);
+    expect(message.endsWith(htmlFooter)).toBe(true);
+  });
+
+  it('extracts fuller VPS specs from offer title and body when available', () => {
+    const message = formatOfferMessage({
+      provider: 'CubePath',
+      title: 'CubePath | NEW Spot VPS – Up to 60% OFF | 2 GB RAM from ~$3.12/mo with IPv4 | US & EU',
+      locations: 'US, EU',
+      price: '$3.12',
+      category: 'VPS',
+      billing: 'month',
+      postedAt: '2026-12-15',
+      couponCode: null,
+      originalUrl: 'https://lowendtalk.com/discussion/220001/cubepath',
+      body: '2 vCPU, 2 GB RAM, 40 GB NVMe SSD, 1 Gbps Port, 2 TB Bandwidth, 1x IPv4 + /64 IPv6',
+    });
+
+    expect(message).toContain('• 机房：US, EU');
+    expect(message).toContain('• 配置：2 vCPU / 2GB RAM / 40GB NVMe / 1Gbps / 2TB流量 / IPv4+IPv6');
+    expect(message.endsWith(htmlFooter)).toBe(true);
   });
 
   it('keeps the forum source when no merchant order URL is available', () => {
@@ -177,7 +199,7 @@ describe('Telegram message formatters', () => {
 
     expect(message).not.toContain('立即购买');
     expect(message).toContain(`<a href="${originalUrl}">查看原帖（LowEndTalk）</a>`);
-    expect(message.endsWith(footer)).toBe(true);
+    expect(message.endsWith(htmlFooter)).toBe(true);
   });
 
   it('omits Source for non-approved forum hosts', () => {
@@ -252,6 +274,6 @@ describe('Telegram message formatters', () => {
     expect(message).toContain('—— BandwagonHost（1）——');
     expect(message).toContain('• 线路：CN2 GIA-E');
     expect(message).toContain('—— BuyVM（1）——');
-    expect(message.endsWith(footer)).toBe(true);
+    expect(message.endsWith(plainFooter)).toBe(true);
   });
 });

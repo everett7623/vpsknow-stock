@@ -265,6 +265,7 @@ async function pushOffer(
     couponCode: offer.couponCode,
     originalUrl,
     orderUrl: offer.orderUrl,
+    body: offer.body,
   });
   let channelPushed = false;
   let channelError: unknown;

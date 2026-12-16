@@ -4,6 +4,7 @@ import {
   allowedOfferSourceUrl,
   currencyPrefix,
 } from '@vpsknow/shared';
+import { extractOfferSpecs } from './offer-specs.js';
 
 const TELEGRAM_TEXT_LIMIT = 4096;
 
@@ -21,8 +22,13 @@ function truncateTelegramText(text: string, maxLength = TELEGRAM_TEXT_LIMIT): st
   return `${text.slice(0, maxLength - 1)}…`;
 }
 
-const MESSAGE_FOOTER = [
-  '🌐 stock.vpsknow.com | 📢 @vpsknow_offers | 🤖 @vpsknow_stock_bot',
+const HTML_MESSAGE_FOOTER = [
+  '🌐 <a href="https://stock.vpsknow.com">补货监控站</a> | 📢 <a href="https://t.me/vpsknow_offers">补货频道</a> | 🤖 <a href="https://t.me/vpsknow_stock_bot">订阅机器人</a>',
+];
+
+const PLAIN_MESSAGE_FOOTER = [
+  '🌐 stock.vpsknow.com | 📢 @vpsknow_offers',
+  '🤖 订阅机器人：@vpsknow_stock_bot',
 ];
 
 function hashtag(value: string): string | null {
@@ -195,7 +201,7 @@ export function formatRestockMessage(
       '',
       `⏱ 北京时间 ${detectedAtText}`,
       escapeHtml(tags),
-      ...MESSAGE_FOOTER,
+      ...HTML_MESSAGE_FOOTER,
     ].join('\n'),
   );
 }
@@ -214,15 +220,14 @@ export function formatSoldOutEditMessage(originalContent: string): string {
     .replace(/^🟢 补货/, '🔴 已售罄')
     .replace('• 状态：有货', '• 状态：已售罄');
 
-  const header = '🔴 <b>已售罄</b> · 原补货通知已划掉\n\n';
   const escaped = escapeHtml(stripped);
-  const maxInnerLength = TELEGRAM_TEXT_LIMIT - header.length - '<s></s>'.length;
+  const maxInnerLength = TELEGRAM_TEXT_LIMIT - '<s></s>'.length;
   const safeBody =
     escaped.length > maxInnerLength
       ? `${escaped.slice(0, Math.max(0, maxInnerLength - 1)).replace(/&[^;]*$/, '')}…`
       : escaped;
 
-  return `${header}<s>${safeBody}</s>`;
+  return `<s>${safeBody}</s>`;
 }
 
 export function formatOfferMessage(opts: {
@@ -238,6 +243,10 @@ export function formatOfferMessage(opts: {
   originalUrl: string;
   /** Merchant order URL when the post includes one */
   orderUrl?: string | null;
+  /** Optional raw post body used to extract fuller VPS specs */
+  body?: string | null;
+  /** Optional explicit compact specs override */
+  specs?: string | null;
 }): string {
   const locationTag = singleLocationTag(opts.locations);
   const tags = messageTags([
@@ -276,12 +285,15 @@ export function formatOfferMessage(opts: {
     ...(sourceUrl ? [`<a href="${escapeHtmlAttr(sourceUrl)}">查看原帖（${offerSourceLabel(sourceUrl)}）</a>`] : []),
   ];
 
+  const specsText = opts.specs?.trim() || extractOfferSpecs(opts.title, opts.body);
+
   return truncateTelegramText(
     [
       `🔥 <b>新优惠 · ${escapeHtml(opts.provider)}</b>`,
       '',
       `<b>${escapeHtml(opts.title)}</b>`,
       `• 机房：${escapeHtml(locationsText)}`,
+      ...(specsText ? [`• 配置：${escapeHtml(specsText)}`] : []),
       `• 价格：<b>${escapeHtml(priceLine)}</b>`,
       `• 类型：${escapeHtml(opts.category)}`,
       ...(opts.couponCode ? [`• 优惠码：<code>${escapeHtml(opts.couponCode)}</code>`] : []),
@@ -289,7 +301,7 @@ export function formatOfferMessage(opts: {
       ...(actionLinks.length > 0 ? ['', `🔗 ${actionLinks.join(' · ')}`] : []),
       '',
       escapeHtml(tags),
-      ...MESSAGE_FOOTER,
+      ...HTML_MESSAGE_FOOTER,
     ].join('\n'),
   );
 }
@@ -346,6 +358,6 @@ export function formatDailyStockDigest(
     }
   }
 
-  sections.push(...MESSAGE_FOOTER);
+  sections.push(...PLAIN_MESSAGE_FOOTER);
   return sections.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
 }

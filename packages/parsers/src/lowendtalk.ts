@@ -42,28 +42,62 @@ interface ParsedPrice {
 const PRICE_PATTERN =
   /(?:(US\s*\$|USD|CA\s*\$|C\s*\$|CAD|A\s*\$|AUD|NZ\s*\$|NZD|HK\s*\$|HKD|SG\s*\$|SGD|CN\s*[¥￥]|CNY|RMB|\$|EUR|€|GBP|£|JP\s*¥|JPY|[¥￥])\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(US\s*\$|USD|CA\s*\$|C\s*\$|CAD|A\s*\$|AUD|NZ\s*\$|NZD|HK\s*\$|HKD|SG\s*\$|SGD|CN\s*[¥￥]|CNY|RMB|\$|EUR|€|GBP|£|JP\s*¥|JPY|[¥￥]))(?![A-Za-z0-9])(?:\s*(?:\/|per\s+)?\s*(hourly|hour|hr|monthly|month|mo|quarterly|quarter|semi-annually|semiannually|annually|annual|yearly|year|yr|biennially|biennial|triennially|triennial))?/gi;
 
-const LOCATION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
+const CITY_LOCATION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ['Los Angeles', /\b(?:Los Angeles|LAX)\b/i],
   ['New York', /\b(?:New York(?: City)?|NYC)\b/i],
+  ['Las Vegas', /\bLas Vegas\b/i],
   ['Dallas', /\bDallas\b/i],
+  ['Houston', /\bHouston\b/i],
   ['Miami', /\bMiami\b/i],
+  ['Atlanta', /\bAtlanta\b/i],
   ['Chicago', /\bChicago\b/i],
   ['Seattle', /\bSeattle\b/i],
   ['San Jose', /\bSan Jose\b/i],
+  ['San Francisco', /\bSan Francisco\b/i],
+  ['Phoenix', /\bPhoenix\b/i],
+  ['Buffalo', /\bBuffalo\b/i],
   ['Ashburn', /\bAshburn\b/i],
   ['Salt Lake City', /\bSalt Lake City\b/i],
   ['Toronto', /\bToronto\b/i],
   ['Amsterdam', /\bAmsterdam\b/i],
   ['Frankfurt', /\bFrankfurt\b/i],
+  ['Falkenstein', /\bFalkenstein\b/i],
+  ['Nuremberg', /\bNuremberg\b/i],
   ['Zurich', /\bZurich\b/i],
   ['London', /\bLondon\b/i],
   ['Paris', /\bParis\b/i],
   ['Strasbourg', /\bStrasbourg\b/i],
+  ['Helsinki', /\bHelsinki\b/i],
+  ['Warsaw', /\bWarsaw\b/i],
+  ['Vienna', /\bVienna\b/i],
+  ['Madrid', /\bMadrid\b/i],
+  ['Milan', /\bMilan\b/i],
   ['Tokyo', /\bTokyo\b/i],
+  ['Osaka', /\bOsaka\b/i],
   ['Singapore', /\bSingapore\b/i],
   ['Hong Kong', /\bHong Kong\b/i],
+  ['Taipei', /\bTaipei\b/i],
+  ['Seoul', /\bSeoul\b/i],
+  ['Sydney', /\bSydney\b/i],
   ['Hanoi', /\bHanoi\b/i],
   ['Ho Chi Minh City', /\bHo Chi Minh(?: City)?\b/i],
+];
+
+const REGION_LOCATION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
+  ['US', /\b(?:US|USA|United States)\b/],
+  ['EU', /\b(?:EU|Europe)\b/],
+  ['UK', /\b(?:UK|United Kingdom)\b/],
+  ['Germany', /\bGermany\b/i],
+  ['Netherlands', /\bNetherlands\b/i],
+  ['Japan', /\bJapan\b/i],
+  ['Canada', /\bCanada\b/i],
+  ['Australia', /\bAustralia\b/i],
+  ['Taiwan', /\bTaiwan\b/i],
+  ['South Korea', /\b(?:South )?Korea\b/i],
+  ['France', /\bFrance\b/i],
+  ['Switzerland', /\bSwitzerland\b/i],
+  ['Poland', /\bPoland\b/i],
+  ['Finland', /\bFinland\b/i],
 ];
 
 function discussionIdFromUrl(url: string): string | null {
@@ -162,8 +196,11 @@ function parsePrice(value: string): ParsedPrice | null {
   return null;
 }
 
-function parseLocations(value: string): string[] {
-  return LOCATION_PATTERNS
+function matchLocationPatterns(
+  value: string,
+  patterns: ReadonlyArray<readonly [string, RegExp]>,
+): string[] {
+  return patterns
     .map(([location, pattern]) => {
       const match = pattern.exec(value);
       return match?.index === undefined ? null : { location, index: match.index };
@@ -171,6 +208,12 @@ function parseLocations(value: string): string[] {
     .filter((entry): entry is { location: string; index: number } => entry !== null)
     .sort((left, right) => left.index - right.index)
     .map((entry) => entry.location);
+}
+
+function parseLocations(value: string): string[] {
+  const cities = matchLocationPatterns(value, CITY_LOCATION_PATTERNS);
+  if (cities.length > 0) return cities;
+  return matchLocationPatterns(value, REGION_LOCATION_PATTERNS);
 }
 
 /**

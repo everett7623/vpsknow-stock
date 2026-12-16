@@ -274,4 +274,14 @@ describe('LowEndTalk parsers', () => {
         'https://digitalcloud.pro/order/dc_lite_1?payment_months=1&location=zrh1&promocode=NEWL20',
     });
   });
+
+  it('falls back to regional codes like US & EU when no city name is listed', () => {
+    const offer = parseLetOffer(
+      'CubePath | NEW Spot VPS – Up to 60% OFF | 2 GB RAM from ~$3.12/mo with IPv4 | US & EU',
+      '<article><p>Spot VPS across US &amp; EU zones.</p></article>',
+      'CubePath',
+    );
+
+    expect(offer.locations).toEqual(['US', 'EU']);
+  });
 });

@@ -447,7 +447,9 @@ describe('discoverLetOffers', () => {
     expect(message).toContain('<a href="https://example.com/order">立即购买</a>');
     expect(message).not.toContain('View offer');
     expect(message).not.toContain('go.uukk.de');
-    expect(message).toContain('🌐 stock.vpsknow.com | 📢 @vpsknow_offers | 🤖 @vpsknow_stock_bot');
+    expect(message).toContain(
+      '🌐 <a href="https://stock.vpsknow.com">补货监控站</a> | 📢 <a href="https://t.me/vpsknow_offers">补货频道</a> | 🤖 <a href="https://t.me/vpsknow_stock_bot">订阅机器人</a>',
+    );
     expect(databaseMocks.telegramMessageCreate).toHaveBeenCalledWith({
       data: expect.objectContaining({ channelId: '@vpsknow_offers', messageId: 1001 }),
     });
