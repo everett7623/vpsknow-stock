@@ -1447,6 +1447,7 @@ Recorded on 2026-12-02 after full live inventory audit. Keep adapter code/DB see
 | **HighEndNetwork** | Store categories blocked by Cloudflare managed challenge. | Revisit if official API or stable browser/proxy check becomes viable. |
 | **AlphaVPS** | Store (`alphavps.com/clients`) returns Cloudflare `Just a moment...` challenge to direct HTTP. Real AFF (`aff=756`) is active for Offers/short links. | Add WHMCS adapter + configure `ALPHAVPS_PROXY_URL` once residential/unblocked egress is available. |
 | **Kuroit** | Store (`my.kuroit.com`) returns Cloudflare `Performing security verification` challenge to direct HTTP. Real AFF (`aff=397`) is active for Offers/short links. | Add WHMCS adapter + configure `KUROIT_PROXY_URL` once residential/unblocked egress is available. |
+| **Haruka Network** | Store (`billing.haruka.cloud`) returns Cloudflare `Just a moment...` challenge to direct HTTP. Adapter (`haruka.ts`) and real AFF (`aff=51`, `/go/haruka`) are wired and ready. | Configure `HARUKA_PROXY_URL` once unblocked egress is available and enable `haruka` in `MONITORED_PROVIDERS`. |
 
 ### T0 WHMCS Expansion — Completed & Active (2026-12-02)
 
@@ -1460,6 +1461,7 @@ Active monitoring allowlist expanded from **25 → 31** providers (+ VMISS TG-pr
 | **DigitalVirt** | `digitalvirt` | `digitalvirt.com` (Tailwind WHMCS, CNY) | `1134` | 14 categories (LA 9929/CN2 GIA/CMIN2/4837/Pro/Lite/LightVM, DE 9929, UK 9929, HK Pro/Plus/Lite, JP Tokyo, TikTok) |
 | **Tudcloud** | `tudcloud` | `billing.tudcloud.com` (Lagom WHMCS, USD) | `530` | 4 categories (Seattle AS9929/CMIN2 Premium, Seattle E5 DDoS, HK CN2 GIA Unmetered, HK CN2 Premium) |
 | **OrangeVPS** | `orangevps` | `portal.orangevps.com` (Standard WHMCS, USD) | `372` | 4 categories (AP Basic, US Basic, VDS, Budget Promo) |
+| **Yinnet (荫云)** | `yinnet` | `www.yin-net.com` (Standard WHMCS, USD) | `351` | 15 categories (KR/SG/US/TW/VN/JP/UK/HK/MY/FR/DE/ES Dual-ISP/Native VPS + Multi-IP + KR/SG DS, active 2026-12-18) |
 
 ### Future Expansion Backlog — Next Reminder (From `vpstizi.xlsx` + External Verified AFF)
 
@@ -1470,7 +1472,7 @@ Recorded on 2026-12-02 per user request ("先上 T0，其他先记录到文档�
 - **CN / APAC Popular**: `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun` (custom panel), `GigsGigsCloud`, `HostHatch` (custom portal)
 
 #### Batch 3 — Residential / Dual-ISP High-Commission Niche (From `vpstizi.xlsx`, WHMCS `aff.php`)
-- `YINNET`, `SixtyNet`, `NovixLink`, `WePC`, `AaITR` — strong cross-border/TikTok/streaming demand and high repeat-purchase commission.
+- `SixtyNet`, `NovixLink`, `WePC`, `AaITR` (`YINNET` already onboarded 2026-12-18) — strong cross-border/TikTok/streaming demand and high repeat-purchase commission.
 
 #### Batch 4 — External High-Reputation Providers (Not Yet in Sheet, Verified Active AFF Programs)
 | Provider | Region / Specialty | Verified Affiliate Program | Priority |

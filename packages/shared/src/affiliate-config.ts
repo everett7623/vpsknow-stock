@@ -530,6 +530,26 @@ export const AFFILIATE_CONFIGS: Record<string, AffiliateConfig> = {
     pidSource: 'whmcs-card-id',
     originalUrl: 'https://my.kuroit.com/aff.php?aff=397',
   },
+
+  // ========== Reviewed WHMCS Expansion (2026-12) ==========
+
+  yinnet: {
+    provider: 'yinnet',
+    affId: '351',
+    urlTemplate: 'https://www.yin-net.com/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://www.yin-net.com/aff.php?aff=351',
+  },
+
+  haruka: {
+    provider: 'haruka',
+    affId: '51',
+    urlTemplate: 'https://billing.haruka.cloud/aff.php?aff={affId}&pid={pid}',
+    supportsPid: true,
+    pidSource: 'whmcs-card-id',
+    originalUrl: 'https://billing.haruka.cloud/aff.php?aff=51',
+  },
 };
 
 /**
@@ -651,6 +671,10 @@ const PROVIDER_NAME_ALIASES: Record<string, string> = {
   tudcloud: 'tudcloud',
   orangevps: 'orangevps',
   kuroit: 'kuroit',
+  yinnet: 'yinnet',
+  haruka: 'haruka',
+  harukanetwork: 'haruka',
+  harukacloud: 'haruka',
 };
 
 /**

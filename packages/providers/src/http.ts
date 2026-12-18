@@ -59,6 +59,9 @@ export function resolveProviderProxyUrl(provider: string): string | undefined {
       yunyoo: 'YUNYOO_PROXY_URL',
       alphavps: 'ALPHAVPS_PROXY_URL',
       kuroit: 'KUROIT_PROXY_URL',
+      haruka: 'HARUKA_PROXY_URL',
+      harukanetwork: 'HARUKA_PROXY_URL',
+      yinnet: 'YINNET_PROXY_URL',
     };
     return proxyProviders[slug];
   })();

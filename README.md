@@ -65,7 +65,7 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for first deployment, updates, and 
 
 ## Current Status & Known Issues
 
-- **Active monitoring**: 32 active providers (`MONITORED_PROVIDERS`) + VMISS Telegram preview ingest.
+- **Active monitoring**: 33 active providers (`MONITORED_PROVIDERS`) + VMISS Telegram preview ingest.
 - **Known operational items (2026-12)**:
   - Schedule weekly `./scripts/cleanup-disk.sh` on the production VPS to prevent unused Docker images/build cache from filling root disk (`STOCK_CHECK_RETENTION_DAYS = 14`).
   - Rebuild production containers from latest `main` (`next@^15.5.29`, 0 prod audit advisories, `/llms.txt`, `/offers` pagination).

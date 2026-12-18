@@ -48,6 +48,9 @@ const REQUIRED_PROVIDERS = [
   'digitalvirt',
   'tudcloud',
   'orangevps',
+  // Reviewed WHMCS expansion (2026-12)
+  'yinnet',
+  'haruka',
 ] as const;
 
 describe('provider registry', () => {

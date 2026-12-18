@@ -605,6 +605,37 @@ async function main() {
     },
   });
 
+  // Reviewed WHMCS Expansion (2026-12)
+  const yinnet = await prisma.provider.upsert({
+    where: { slug: 'yinnet' },
+    update: {
+      name: 'Yinnet',
+      website: 'https://www.yin-net.com',
+      tier: 'A',
+    },
+    create: {
+      slug: 'yinnet',
+      name: 'Yinnet',
+      website: 'https://www.yin-net.com',
+      tier: 'A',
+    },
+  });
+
+  const haruka = await prisma.provider.upsert({
+    where: { slug: 'haruka' },
+    update: {
+      name: 'Haruka Network',
+      website: 'https://haruka.cloud',
+      tier: 'B',
+    },
+    create: {
+      slug: 'haruka',
+      name: 'Haruka Network',
+      website: 'https://haruka.cloud',
+      tier: 'B',
+    },
+  });
+
   // Keep directory records and adapters, but only monitor the approved provider set.
   await prisma.provider.updateMany({ data: { isActive: false } });
   await prisma.provider.updateMany({
@@ -1382,6 +1413,17 @@ async function main() {
       providerId: kuroit.id,
       slug: 'kuroit',
       targetUrl: 'https://my.kuroit.com/aff.php?aff=397',
+    },
+    // Reviewed WHMCS Expansion (2026-12)
+    {
+      providerId: yinnet.id,
+      slug: 'yinnet',
+      targetUrl: 'https://www.yin-net.com/aff.php?aff=351',
+    },
+    {
+      providerId: haruka.id,
+      slug: 'haruka',
+      targetUrl: 'https://billing.haruka.cloud/aff.php?aff=51',
     },
   ];
 

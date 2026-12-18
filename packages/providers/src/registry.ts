@@ -45,6 +45,9 @@ import { JuhostAdapter } from './adapters/juhost.js';
 import { DigitalVirtAdapter } from './adapters/digitalvirt.js';
 import { TudcloudAdapter } from './adapters/tudcloud.js';
 import { OrangeVPSAdapter } from './adapters/orangevps.js';
+// Reviewed WHMCS expansion (2026-12)
+import { YinnetAdapter } from './adapters/yinnet.js';
+import { HarukaAdapter } from './adapters/haruka.js';
 
 const adapters: ProviderAdapter[] = [
   new BandwagonHostAdapter(),
@@ -93,6 +96,9 @@ const adapters: ProviderAdapter[] = [
   new DigitalVirtAdapter(),
   new TudcloudAdapter(),
   new OrangeVPSAdapter(),
+  // Reviewed WHMCS expansion (2026-12)
+  new YinnetAdapter(),
+  new HarukaAdapter(),
 ];
 
 export const registry: ReadonlyMap<string, ProviderAdapter> = new Map(

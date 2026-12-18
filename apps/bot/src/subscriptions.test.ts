@@ -19,7 +19,7 @@ describe('subscription helpers', () => {
   it('exposes the full active monitoring provider set', () => {
     const slugs = PROVIDERS.map(([slug]) => slug);
     expect(slugs).toEqual([...ACTIVE_PROVIDER_SLUGS]);
-    expect(slugs).toHaveLength(32);
+    expect(slugs).toHaveLength(33);
     expect(slugs).toEqual(
       expect.arrayContaining([
         'buyvm',
@@ -37,6 +37,7 @@ describe('subscription helpers', () => {
         'tudcloud',
         'orangevps',
         'vmrack',
+        'yinnet',
       ]),
     );
     expect(slugs).not.toContain('solidvps');
@@ -44,7 +45,15 @@ describe('subscription helpers', () => {
     expect(slugs).not.toContain('vmiss');
     expect(slugs).not.toContain('tierhive');
     expect(slugs).not.toEqual(
-      expect.arrayContaining(['alwyzon', 'clouvider', 'onidel', 'hncloud', 'alphavps', 'kuroit']),
+      expect.arrayContaining([
+        'alwyzon',
+        'clouvider',
+        'onidel',
+        'hncloud',
+        'alphavps',
+        'kuroit',
+        'haruka',
+      ]),
     );
   });
 

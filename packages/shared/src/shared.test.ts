@@ -92,6 +92,8 @@ describe('@vpsknow/shared affiliate and monitored providers', () => {
   it('resolves provider aliases and generates product affiliate URLs', () => {
     expect(resolveAffiliateProviderSlug('BWH')).toBe('bandwagonhost');
     expect(resolveAffiliateProviderSlug('GreenCloud')).toBe('greencloudvps');
+    expect(resolveAffiliateProviderSlug('Yinnet')).toBe('yinnet');
+    expect(resolveAffiliateProviderSlug('Haruka Network')).toBe('haruka');
     expect(resolveAffiliateProviderSlug('UnknownProvider123')).toBeNull();
 
     const bwgUrl = buildProductAffiliateUrl(
@@ -101,6 +103,20 @@ describe('@vpsknow/shared affiliate and monitored providers', () => {
     );
     expect(bwgUrl).toContain('pid=95');
     expect(bwgUrl).toContain('aff=');
+
+    const yinnetUrl = buildProductAffiliateUrl(
+      'yinnet',
+      'https://www.yin-net.com/index.php?rp=/store/sgvps/sgvps2',
+      '113',
+    );
+    expect(yinnetUrl).toBe('https://www.yin-net.com/aff.php?aff=351&pid=113');
+
+    const harukaUrl = buildProductAffiliateUrl(
+      'haruka',
+      'https://billing.haruka.cloud/cart.php?a=add&pid=75',
+      '75',
+    );
+    expect(harukaUrl).toBe('https://billing.haruka.cloud/aff.php?aff=51&pid=75');
   });
 
   it('keeps MONITORED_PROVIDERS unique and consistent with ACTIVE_PROVIDER_SLUGS', () => {
@@ -108,6 +124,9 @@ describe('@vpsknow/shared affiliate and monitored providers', () => {
     expect(uniqueSlugs.size).toBe(MONITORED_PROVIDERS.length);
     expect(isActiveProviderSlug('bandwagonhost')).toBe(true);
     expect(isActiveProviderSlug('vmrack')).toBe(true);
+    expect(isActiveProviderSlug('yinnet')).toBe(true);
     expect(isActiveProviderSlug('not-a-provider')).toBe(false);
+    expect(resolveRegion('Coventry')).toBe('Europe');
+    expect(resolveRegion('Taipei')).toBe('Asia');
   });
 });
