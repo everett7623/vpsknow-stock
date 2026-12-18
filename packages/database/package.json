@@ -17,11 +17,11 @@
     "studio": "prisma studio"
   },
   "dependencies": {
-    "@prisma/client": "^6.9.0",
+    "@prisma/client": "^6.19.3",
     "@vpsknow/shared": "workspace:*"
   },
   "devDependencies": {
-    "prisma": "^6.9.0",
+    "prisma": "^6.19.3",
     "tsx": "^4.19.0",
     "typescript": "^5.8.0"
   }

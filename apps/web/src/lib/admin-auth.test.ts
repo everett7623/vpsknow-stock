@@ -1,5 +1,4 @@
-import { afterEach, describe, it } from 'node:test';
-import assert from 'node:assert/strict';
+import { afterEach, describe, expect, it } from 'vitest';
 import { hasValidAdminAuthorization } from './admin-auth';
 
 function basic(user: string, pass: string): string {
@@ -13,30 +12,26 @@ describe('hasValidAdminAuthorization', () => {
   });
 
   it('accepts matching username and token', () => {
-    assert.equal(
+    expect(
       hasValidAdminAuthorization(basic('vpskops', 'secret-token'), 'vpskops', 'secret-token'),
-      true,
-    );
+    ).toBe(true);
   });
 
   it('rejects wrong username even with correct token', () => {
-    assert.equal(
+    expect(
       hasValidAdminAuthorization(basic('admin', 'secret-token'), 'vpskops', 'secret-token'),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects configured username "admin"', () => {
-    assert.equal(
+    expect(
       hasValidAdminAuthorization(basic('admin', 'secret-token'), 'admin', 'secret-token'),
-      false,
-    );
+    ).toBe(false);
   });
 
   it('rejects wrong token', () => {
-    assert.equal(
+    expect(
       hasValidAdminAuthorization(basic('vpskops', 'nope'), 'vpskops', 'secret-token'),
-      false,
-    );
+    ).toBe(false);
   });
 });

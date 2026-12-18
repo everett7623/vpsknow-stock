@@ -46,7 +46,6 @@ export const MONITORED_PROVIDERS = [
   // clouvider: client.clouvider.net WHMCS store no longer resolves; needs console/public API check.
   // onidel: billing.onidel.com WHMCS store no longer resolves; migrated to custom cloud.onidel.com.
   // hncloud: activity_2026summer.html promo expired (redirects to /Promotions); needs dynamic promo discovery.
-  // vmrack: /vps pricing migrated to Nuxt /pricing __NUXT_DATA__ JSON payload; needs parser rewrite.
   // crunchbits: acquired / shut down — do not monitor.
   // lisahost: average reputation — do not monitor.
   // solidvps: not monitored. Affiliate sheet says wait until a paid account unlocks an aff link.

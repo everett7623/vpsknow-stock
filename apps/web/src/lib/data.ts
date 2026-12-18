@@ -8,6 +8,7 @@ import {
   resolveRegion,
 } from '@vpsknow/shared';
 import { withTtlCache } from './ttl-cache';
+import { truncateOfferBody } from './utils';
 
 const STOCK_CACHE_TTL_MS = 30_000;
 const OFFERS_CACHE_TTL_MS = 60_000;
@@ -236,19 +237,110 @@ function offerOrderBy(sort: OfferSort | undefined): Prisma.OfferOrderByWithRelat
   return { postedAt: { sort: 'desc', nulls: 'last' } };
 }
 
-export async function getOffers(filters: OfferFilters = {}, limit = 60) {
+const offerListSelect = {
+  id: true,
+  provider: true,
+  title: true,
+  body: true,
+  locations: true,
+  priceCents: true,
+  priceText: true,
+  currency: true,
+  billingCycle: true,
+  couponCode: true,
+  orderUrl: true,
+  threadUrl: true,
+  ipv4: true,
+  isLimitedStock: true,
+  postedAt: true,
+} as const;
+
+export type OfferListItem = Prisma.OfferGetPayload<{
+  select: typeof offerListSelect;
+}>;
+
+export interface PaginatedOffers {
+  items: OfferListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+function trimOfferBody<T extends { body: string | null }>(offer: T): T {
+  return { ...offer, body: truncateOfferBody(offer.body) };
+}
+
+export async function getOffers(filters: OfferFilters = {}, limit = 60): Promise<OfferListItem[]> {
   if (!hasDatabase) return [];
 
   // Region is derived from free-text locations, so over-fetch then filter in memory.
   const take = filters.region ? Math.max(limit * 5, 200) : limit;
   const rows = await prisma.offer.findMany({
     where: offerWhere(filters),
+    select: offerListSelect,
     orderBy: offerOrderBy(filters.sort),
     take,
   });
 
-  if (!filters.region) return rows.slice(0, limit);
-  return rows.filter((offer) => offerMatchesRegion(offer.locations, filters.region!)).slice(0, limit);
+  const filtered = filters.region
+    ? rows.filter((offer) => offerMatchesRegion(offer.locations, filters.region!))
+    : rows;
+  return filtered.slice(0, limit).map(trimOfferBody);
+}
+
+export async function getOffersPage(
+  filters: OfferFilters = {},
+  options: { page?: number; pageSize?: number } = {},
+): Promise<PaginatedOffers> {
+  const pageSize = Math.max(1, Math.min(options.pageSize ?? 24, 60));
+  const requestedPage = Math.max(1, Math.floor(options.page ?? 1));
+  if (!hasDatabase) {
+    return { items: [], total: 0, page: 1, pageSize, totalPages: 1 };
+  }
+
+  const where = offerWhere(filters);
+  const orderBy = offerOrderBy(filters.sort);
+
+  if (filters.region) {
+    const rows = await prisma.offer.findMany({
+      where,
+      select: offerListSelect,
+      orderBy,
+      take: 300,
+    });
+    const matched = rows.filter((offer) => offerMatchesRegion(offer.locations, filters.region!));
+    const total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(requestedPage, totalPages);
+    const start = (page - 1) * pageSize;
+    return {
+      items: matched.slice(start, start + pageSize).map(trimOfferBody),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
+  const total = await prisma.offer.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const rows = await prisma.offer.findMany({
+    where,
+    select: offerListSelect,
+    orderBy,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  });
+
+  return {
+    items: rows.map(trimOfferBody),
+    total,
+    page,
+    pageSize,
+    totalPages,
+  };
 }
 
 export async function getOfferFilterOptions(): Promise<OfferFilterOptions> {

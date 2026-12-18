@@ -13,9 +13,11 @@ function money(priceCents: number, currency: string): string {
   return `${currencyPrefix(currency)}${(priceCents / 100).toFixed(2)}`;
 }
 
-function isoDate(value: Date | string): string {
+function isoDate(value: Date | string, includeTime = false): string {
   const parsed = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(parsed.getTime()) ? '—' : parsed.toISOString().slice(0, 10);
+  if (Number.isNaN(parsed.getTime())) return '—';
+  const iso = parsed.toISOString();
+  return includeTime ? `${iso.slice(5, 10)} ${iso.slice(11, 16)} UTC` : iso.slice(0, 10);
 }
 
 export function PriceHistory({
@@ -62,6 +64,10 @@ export function PriceHistory({
       ? `价格历史：从 ${money(first.priceCents, currency)} 到 ${money(last.priceCents, currency)}`
       : `Price history from ${money(first.priceCents, currency)} to ${money(last.priceCents, currency)}`;
 
+  const sameDay = isoDate(first.checkedAt) === isoDate(last.checkedAt);
+  const startLabel = isoDate(first.checkedAt, sameDay);
+  const endLabel = isoDate(last.checkedAt, sameDay);
+
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <svg
@@ -82,12 +88,12 @@ export function PriceHistory({
           </text>
         )}
       </svg>
-      <div className="mt-2 flex justify-between font-mono text-xs text-muted-foreground/80">
-        <span>{isoDate(first.checkedAt)}</span>
+      <div className="mt-2 flex justify-between font-mono text-xs tabular-nums text-muted-foreground/80">
+        <span>{startLabel}</span>
         <span>
           {values.length} {dictionary.plan.checkCount}
         </span>
-        <span>{isoDate(last.checkedAt)}</span>
+        <span>{endLabel}</span>
       </div>
     </div>
   );

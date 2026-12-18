@@ -24,8 +24,5 @@
   "packageManager": "pnpm@11.6.0",
   "engines": {
     "node": ">=22"
-  },
-  "dependencies": {
-    "xlsx": "^0.18.5"
   }
 }

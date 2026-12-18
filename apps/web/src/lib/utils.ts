@@ -58,6 +58,9 @@ export function formatPrice(
   product: Pick<Product, 'priceCents' | 'billingCycle' | 'currency'>,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
+  if (!Number.isFinite(product.priceCents) || product.priceCents <= 0) {
+    return dictionaries[locale].common.na;
+  }
   const amount = (product.priceCents / 100).toFixed(2);
   const cycle = product.billingCycle;
   const suffix =
@@ -95,8 +98,22 @@ export function formatMonthlyEquivalent(
   product: Pick<Product, 'priceCents' | 'billingCycle' | 'currency'>,
   locale: Locale = DEFAULT_LOCALE,
 ): string {
+  if (!Number.isFinite(product.priceCents) || product.priceCents <= 0) {
+    return dictionaries[locale].common.na;
+  }
   const unit = locale === 'zh' ? '月' : 'mo';
   return `${currencyPrefix(product.currency)}${(monthlyEquivalentCents(product) / 100).toFixed(2)} ${product.currency}/${unit}`;
+}
+
+/** Trim long scraped offer bodies before shipping to SSR HTML/RSC payloads. */
+export function truncateOfferBody(
+  body: string | null | undefined,
+  maxLength = 260,
+): string | null {
+  const cleaned = body?.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return null;
+  if (cleaned.length <= maxLength) return cleaned;
+  return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
 export function formatDate(date: Date | string | null, locale: Locale = DEFAULT_LOCALE): string {

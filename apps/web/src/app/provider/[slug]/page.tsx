@@ -280,7 +280,7 @@ export default async function ProviderDetailPage({
                       <td className="py-2 pr-4 text-xs text-muted-foreground/80">
                         {lineTypeLabel(product.lineType, dictionary.providers.standardLine)}
                       </td>
-                      <td className="py-2 pr-4 font-mono text-muted-foreground/80">{formatPrice(product)}</td>
+                      <td className="py-2 pr-4 font-mono tabular-nums text-muted-foreground/80">{formatPrice(product, locale)}</td>
                       <td className="py-2 text-xs text-muted-foreground/70">{formatDate(product.lastCheckedAt, locale)}</td>
                     </tr>
                   ))}
@@ -314,7 +314,7 @@ export default async function ProviderDetailPage({
                     <td className="py-2 pr-4 text-xs text-muted-foreground/80">
                       {lineTypeLabel(product.lineType, dictionary.providers.standardLine)}
                     </td>
-                    <td className="py-2 pr-4 font-mono text-muted-foreground/80">{formatPrice(product)}</td>
+                    <td className="py-2 pr-4 font-mono tabular-nums text-muted-foreground/80">{formatPrice(product, locale)}</td>
                     <td className="py-2 text-xs text-muted-foreground/70">{formatDate(product.lastCheckedAt, locale)}</td>
                   </tr>
                 ))}</tbody>

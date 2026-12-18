@@ -135,23 +135,21 @@ docker compose -f docker-compose.production.yml logs -f worker
 
 **Phase 1 — MVP (acceptance) + Phase 4 polish (in progress)**
 
-Monitoring allowlist: **31 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot).
+Monitoring allowlist: **32 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot; includes VMRack `/pricing` Nuxt JSON parser).
 VMISS is website-inactive; restocks are ingested from a public TG preview into `@vpsknow_offers` with our aff links.
-Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCloud, Juhost, DigitalVirt, Tudcloud, OrangeVPS), provider spec filters, offers region/limited, bot coarse regions + `subscribe_{slug}`, product `ipv4` / `bandwidthLabel` / catalog `Unknown` status, `/providers` pagination, Chinese Bot UX, and Caddy/container/offbox security hardening.
+Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCloud, Juhost, DigitalVirt, Tudcloud, OrangeVPS), VMRack restored, Next.js `15.5.29` + zero prod audit vulnerabilities, GitHub Actions CI, `/offers` pagination & body truncation, modular `/providers` with sticky Action column, mobile header & locale price fixes, and Caddy/container/offbox security hardening.
 
 ### Remaining
 - [ ] 24h stability test run
 - [ ] Live end-to-end integration / false-positive rate check
 - [x] VMISS TG-preview restock ingest (site hidden; push via our restock template + aff)
 - [ ] CF-blocked adapters (need proxy egress): HighEndNetwork, AlphaVPS (`ALPHAVPS_PROXY_URL`, aff=756 active), Kuroit (`KUROIT_PROXY_URL`, aff=397 active)
-- [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery), VMRack (`/pricing` Nuxt JSON parser)
+- [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery)
 - [ ] Future provider expansion backlog (next reminder, see `docs/TASKS.md`): Batch 2 T1 (`RareCloud`, `HostSlick`, `Layer.ae`, `Ethernet Servers`, `DesiVPS`, `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun`, `GigsGigsCloud`, `HostHatch`), Batch 3 Dual-ISP (`YINNET`, `SixtyNet`, `NovixLink`, `WePC`, `AaITR`), Batch 4 External AFF (`JustHost.asia/JustG`, `Time4VPS`, `Aeza`, `HostUS`, `HostEONS`, `Linveo`, `Namecrane`, `Shock Hosting`)
 
 ### Known Issues & Operational Lessons (2026-12 Audit)
-- **Disk exhaustion (2026-12-08 P0)**: Root `/` on the 40 GB VPS hit 100% due to accumulated unused Docker images (11.44 GB reclaimable), local `backups/` + repo (`/opt/vpsknow/vpsknow-stock` 8.6 GB), and 30-day `stock_checks` retention (4.52 GB volumes), causing PostgreSQL `unhealthy` and site-wide 500/503. Mitigate with weekly `./scripts/cleanup-disk.sh` cron (never `--volumes`) and consider lowering `STOCK_CHECK_RETENTION_DAYS` (30 → 7–14d).
-- **Production deploy lag**: Live containers (built 2026-12-02, `migrate` exited 1) lag behind `origin/main` (`f441f38`), leaving `/llms.txt` 404, 6 T0 `/go/{slug}` + `/go/kuroit` 404, and 25 deferred-provider URLs in live `sitemap.xml` returning 404.
-- **Dependency security**: `next@15.5.20` has critical advisories (`GHSA-2xp9-vwfh-vxw4`, `GHSA-p293-qw3h-jr36`); upgrade to `next >= 15.5.24` before next production deploy.
-- **Large SSR HTML**: `/offers` (~782 KB) and `/providers` (~533 KB) send heavy HTML payloads; paginate `/offers` and trim RSC fields.
+- **Disk exhaustion (2026-12-08 P0)**: Root `/` on the 40 GB VPS hit 100% due to accumulated unused Docker images (11.44 GB reclaimable), local `backups/` + repo (`/opt/vpsknow/vpsknow-stock` 8.6 GB), and 30-day `stock_checks` retention (4.52 GB volumes), causing PostgreSQL `unhealthy` and site-wide 500/503. Mitigated in code (`STOCK_CHECK_RETENTION_DAYS = 14`, `./scripts/cleanup-disk.sh`); ensure weekly cron is enabled on VPS.
+- **Production deploy sync**: Ensure live production containers are rebuilt from latest `main` so Next.js `15.5.29`, `/llms.txt`, `/offers` pagination, 14-day retention, and all 32 `/go/{slug}` links are active online.
 
 ---
 

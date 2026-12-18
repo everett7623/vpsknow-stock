@@ -4,7 +4,7 @@ import { allowedOfferSourceUrl, listRegions } from '@vpsknow/shared';
 import {
   getOfferFilterOptions,
   getOfferOrderUrl,
-  getOffers,
+  getOffersPage,
   type OfferFilters,
 } from '@/lib/data';
 import { getDictionary } from '@/lib/i18n/get-locale';
@@ -19,11 +19,39 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const OFFERS_PER_PAGE = 24;
+
 function hasOfferQueryParams(params: SearchParams): boolean {
-  return Object.entries(params).some(([, raw]) => {
+  return Object.entries(params).some(([key, raw]) => {
     const value = Array.isArray(raw) ? raw[0] : raw;
-    return Boolean(value && value.trim() && value !== 'all');
+    if (!value || !value.trim() || value === 'all') return false;
+    if (key === 'page' && value === '1') return false;
+    return true;
   });
+}
+
+function parsePage(value: string | undefined): number {
+  if (!value) return 1;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+}
+
+function buildOffersQuery(filters: OfferFilters, page: number): string {
+  const params = new URLSearchParams();
+  if (filters.query) params.set('q', filters.query);
+  if (filters.provider) params.set('provider', filters.provider);
+  if (filters.category) params.set('category', filters.category);
+  if (filters.region) params.set('region', filters.region);
+  if (filters.location) params.set('location', filters.location);
+  if (filters.billingCycle) params.set('billing', filters.billingCycle);
+  if (filters.ipv4) params.set('ipv4', '1');
+  if (filters.limitedOnly) params.set('limited', '1');
+  if (filters.minPriceCents !== undefined) params.set('minPrice', (filters.minPriceCents / 100).toString());
+  if (filters.maxPriceCents !== undefined) params.set('maxPrice', (filters.maxPriceCents / 100).toString());
+  if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort);
+  if (page > 1) params.set('page', String(page));
+  const query = params.toString();
+  return query ? `?${query}` : '';
 }
 
 export async function generateMetadata({
@@ -105,13 +133,17 @@ export default async function OffersPage({
 }: {
   searchParams: Promise<SearchParams>;
 }): Promise<React.JSX.Element> {
-  const filters = offerFilters(await searchParams);
-  const [{ locale, dictionary }, offers, options] = await Promise.all([
+  const rawParams = await searchParams;
+  const filters = offerFilters(rawParams);
+  const requestedPage = parsePage(firstValue(rawParams.page));
+  const [{ locale, dictionary }, offersPage, options] = await Promise.all([
     getDictionary(),
-    getOffers(filters),
+    getOffersPage(filters, { page: requestedPage, pageSize: OFFERS_PER_PAGE }),
     getOfferFilterOptions(),
   ]);
+  const offers = offersPage.items;
   const t = dictionary.offers;
+  const tp = dictionary.providers;
   const minPrice = filters.minPriceCents === undefined ? '' : (filters.minPriceCents / 100).toString();
   const maxPrice = filters.maxPriceCents === undefined ? '' : (filters.maxPriceCents / 100).toString();
   const formKey = JSON.stringify(filters);
@@ -124,17 +156,17 @@ export default async function OffersPage({
     url: `${siteUrl}/offers`,
     mainEntity: {
       '@type': 'ItemList',
-      numberOfItems: offers.length,
+      numberOfItems: offersPage.total,
       itemListElement: offers.slice(0, 20).map((offer, index) => ({
         '@type': 'ListItem',
-        position: index + 1,
+        position: (offersPage.page - 1) * offersPage.pageSize + index + 1,
         name: offer.title,
       })),
     },
   };
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-4 sm:py-8">
+    <main className="min-h-screen overflow-x-clip bg-background px-3 py-6 sm:px-4 sm:py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -249,7 +281,12 @@ export default async function OffersPage({
               {dictionary.common.reset}
             </Link>
             <span className="w-full py-2 text-sm tabular-nums text-muted-foreground/80 sm:ml-auto sm:w-auto">
-              {offers.length} {t.count}
+              {offersPage.total} {t.count}
+              {offersPage.totalPages > 1
+                ? ` · ${tp.pageOf
+                    .replace('{current}', String(offersPage.page))
+                    .replace('{total}', String(offersPage.totalPages))}`
+                : ''}
             </span>
           </div>
         </form>
@@ -259,92 +296,143 @@ export default async function OffersPage({
             {t.noMatch}
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {offers.map((offer) => (
-              <article key={offer.id} className="rounded-lg border border-border bg-card p-5 transition-colors hover:border-muted-foreground/40">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {offer.provider || t.offerFallback}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {offer.couponCode && (
-                      <span className="whitespace-nowrap rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {t.couponCode}: {offer.couponCode}
-                      </span>
-                    )}
-                    {offer.isLimitedStock && (
-                      <span className="whitespace-nowrap rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-                        {dictionary.offerTag.limitedBadge}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <h2 className="text-lg font-semibold text-foreground">{offer.title}</h2>
-                <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
-                  {offer.body || t.bodyFallback}
-                </p>
-                <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground/80">{t.price}</p>
-                    <p className="font-mono tabular-nums text-stock">
-                      {formatOfferPrice(
-                        offer.priceCents,
-                        offer.priceText,
-                        offer.currency,
-                        offer.billingCycle,
-                        t.priceUnavailable,
-                        locale,
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              {offers.map((offer) => (
+                <article
+                  key={offer.id}
+                  className="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 transition-colors hover:border-muted-foreground/40"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+                      {offer.provider || t.offerFallback}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {offer.couponCode && (
+                        <span className="max-w-full break-all rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          {t.couponCode}: {offer.couponCode}
+                        </span>
                       )}
-                    </p>
+                      {offer.isLimitedStock && (
+                        <span className="whitespace-nowrap rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-950 dark:text-orange-300">
+                          {dictionary.offerTag.limitedBadge}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground/80">{t.locations}</p>
-                    <p className="text-foreground/80">
-                      {offer.locations.join(', ') || t.unspecified}
-                    </p>
+                  <h2 className="break-words text-lg font-semibold text-foreground">{offer.title}</h2>
+                  <p className="mt-2 line-clamp-3 break-words text-sm text-muted-foreground">
+                    {offer.body || t.bodyFallback}
+                  </p>
+                  <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground/80">{t.price}</p>
+                      <p className="font-mono tabular-nums text-stock">
+                        {formatOfferPrice(
+                          offer.priceCents,
+                          offer.priceText,
+                          offer.currency,
+                          offer.billingCycle,
+                          t.priceUnavailable,
+                          locale,
+                        )}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground/80">{t.locations}</p>
+                      <p className="break-words text-foreground/80">
+                        {offer.locations.join(', ') || t.unspecified}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted-foreground/80">{t.ipv4}</p>
+                      <p className="text-foreground/80">
+                        {offer.ipv4 === true
+                          ? t.included
+                          : offer.ipv4 === false
+                            ? t.notIncluded
+                            : t.unspecified}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground/80">{t.ipv4}</p>
-                    <p className="text-foreground/80">
-                      {offer.ipv4 === true
-                        ? t.included
-                        : offer.ipv4 === false
-                          ? t.notIncluded
-                          : t.unspecified}
-                    </p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                    <span className="text-muted-foreground/80">
+                      {formatPostedAt(offer.postedAt, locale, t.recentlyDiscovered)}
+                    </span>
+                    <div className="flex gap-3">
+                      {(() => {
+                        const orderUrl = getOfferOrderUrl(offer.provider, offer.orderUrl);
+                        return orderUrl ? (
+                          <a
+                            href={orderUrl}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow sponsored"
+                            className="font-medium text-stock hover:text-stock-strong"
+                          >
+                            {dictionary.common.order}
+                          </a>
+                        ) : null;
+                      })()}
+                      {(() => {
+                        const sourceUrl = allowedOfferSourceUrl(offer.threadUrl);
+                        return sourceUrl ? (
+                          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-foreground">
+                            {dictionary.common.source}
+                          </a>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <span className="text-muted-foreground/80">
-                    {formatPostedAt(offer.postedAt, locale, t.recentlyDiscovered)}
+                </article>
+              ))}
+            </div>
+
+            {offersPage.totalPages > 1 && (
+              <nav
+                aria-label={tp.pagination}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm"
+              >
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {tp.showingRange
+                    .replace('{from}', String((offersPage.page - 1) * offersPage.pageSize + 1))
+                    .replace(
+                      '{to}',
+                      String(Math.min(offersPage.page * offersPage.pageSize, offersPage.total)),
+                    )
+                    .replace('{total}', String(offersPage.total))}
+                </span>
+                <div className="flex items-center gap-2">
+                  {offersPage.page > 1 ? (
+                    <Link
+                      href={`/offers${buildOffersQuery(filters, offersPage.page - 1)}`}
+                      className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {tp.previous}
+                    </Link>
+                  ) : (
+                    <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
+                      {tp.previous}
+                    </span>
+                  )}
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {offersPage.page} / {offersPage.totalPages}
                   </span>
-                  <div className="flex gap-3">
-                    {(() => {
-                      const orderUrl = getOfferOrderUrl(offer.provider, offer.orderUrl);
-                      return orderUrl ? (
-                        <a
-                          href={orderUrl}
-                          target="_blank"
-                          rel="noopener noreferrer nofollow sponsored"
-                          className="font-medium text-stock hover:text-stock-strong"
-                        >
-                          {dictionary.common.order}
-                        </a>
-                      ) : null;
-                    })()}
-                    {(() => {
-                      const sourceUrl = allowedOfferSourceUrl(offer.threadUrl);
-                      return sourceUrl ? (
-                        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-foreground">
-                          {dictionary.common.source}
-                        </a>
-                      ) : null;
-                    })()}
-                  </div>
+                  {offersPage.page < offersPage.totalPages ? (
+                    <Link
+                      href={`/offers${buildOffersQuery(filters, offersPage.page + 1)}`}
+                      className="rounded border border-border px-3 py-1.5 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {tp.next}
+                    </Link>
+                  ) : (
+                    <span className="rounded border border-border/50 px-3 py-1.5 text-muted-foreground/50">
+                      {tp.next}
+                    </span>
+                  )}
                 </div>
-              </article>
-            ))}
-          </div>
+              </nav>
+            )}
+          </>
         )}
       </div>
     </main>
