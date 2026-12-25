@@ -22,6 +22,11 @@ import { publishDailyStockDigest } from './daily-digest.js';
 import { runDataRetention } from './maintenance.js';
 import { startHealthServer, type HealthCheckResult } from './health.js';
 import { PROVIDER_INTERVALS, isMonitoredProvider } from './provider-schedule.js';
+import {
+  buildQueueOptions,
+  buildSchedulerJobOptions,
+  buildWorkerRetentionOptions,
+} from './queue-options.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
 
@@ -36,9 +41,12 @@ const HEALTH_PORT = Number.parseInt(process.env.HEALTH_PORT || '3001', 10);
 async function bootstrap(): Promise<void> {
   logger.info('VPSKnow Stock Worker starting...');
 
-  const queue = new Queue(QUEUE_NAME, { connection });
-  const offerQueue = new Queue(OFFER_QUEUE_NAME, { connection });
-  const maintenanceQueue = new Queue(MAINTENANCE_QUEUE_NAME, { connection });
+  const queueOptions = buildQueueOptions(connection);
+  const workerRetention = buildWorkerRetentionOptions();
+
+  const queue = new Queue(QUEUE_NAME, queueOptions);
+  const offerQueue = new Queue(OFFER_QUEUE_NAME, queueOptions);
+  const maintenanceQueue = new Queue(MAINTENANCE_QUEUE_NAME, queueOptions);
 
   await maintenanceQueue.upsertJobScheduler(
     'delete-expired-stock-checks',
@@ -46,7 +54,7 @@ async function bootstrap(): Promise<void> {
     {
       name: 'delete-expired-stock-checks',
       data: {},
-      opts: { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
+      opts: buildSchedulerJobOptions(30_000),
     },
   );
 
@@ -64,7 +72,7 @@ async function bootstrap(): Promise<void> {
     {
       name: 'discover-vmiss-tg',
       data: {},
-      opts: { attempts: 3, backoff: { type: 'exponential', delay: 5_000 } },
+      opts: buildSchedulerJobOptions(5_000),
     },
   );
 
@@ -74,7 +82,7 @@ async function bootstrap(): Promise<void> {
     {
       name: 'discover-new-offers',
       data: {},
-      opts: { attempts: 3, backoff: { type: 'exponential', delay: 5_000 } },
+      opts: buildSchedulerJobOptions(5_000),
     },
   );
 
@@ -100,7 +108,7 @@ async function bootstrap(): Promise<void> {
       {
         name: `check-${slug}`,
         data: { provider: slug },
-        opts: { attempts: 3, backoff: { type: 'exponential', delay: 5_000 } },
+        opts: buildSchedulerJobOptions(5_000),
       },
     );
 
@@ -219,6 +227,7 @@ async function bootstrap(): Promise<void> {
     },
     {
       connection,
+      ...workerRetention,
       concurrency: 3,
       limiter: { max: 3, duration: 5_000 },
     },
@@ -235,7 +244,7 @@ async function bootstrap(): Promise<void> {
       const summary = await discoverOffers(connection);
       logger.info(summary, 'Multi-source offer discovery complete');
     },
-    { connection, concurrency: 1 },
+    { connection, ...workerRetention, concurrency: 1 },
   );
 
   const maintenanceWorker = new Worker(
@@ -250,7 +259,7 @@ async function bootstrap(): Promise<void> {
       const summary = await runDataRetention();
       logger.info(summary, 'Data retention complete');
     },
-    { connection, concurrency: 1 },
+    { connection, ...workerRetention, concurrency: 1 },
   );
 
   const healthServer = await startHealthServer({
