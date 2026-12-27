@@ -1,7 +1,7 @@
 # VPSKnow Stock — Complete Development Document
 
-> Last updated: 2026-12-09
-> Status: Phase 1 — Acceptance Testing; Phase 2/3 — Complete; Phase 4 — In Progress (2026-12 audit: disk-cleanup guard added; Next.js >=15.5.24 security bump & prod redeploy pending)
+> Last updated: 2026-12-27
+> Status: Phase 1 — Acceptance Testing; Phase 2/3 — Complete; Phase 4 — In Progress (33 active providers, Next.js 15.5.29, `parse5`/`cron-parser` security overrides, BullMQ retention + history pruning, `/providers` query & HTML optimization, per-provider proxy env wiring)
 
 ---
 

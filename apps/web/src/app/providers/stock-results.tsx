@@ -54,7 +54,12 @@ interface StockResultsProps {
   dictionary: Dictionary;
 }
 
-export function MobileStockCards({
+/**
+ * Single-pass responsive inventory view: renders card grid on mobile (<md)
+ * and a sticky-action data table on desktop (>=md) without duplicating rows
+ * in the SSR HTML or RSC payload.
+ */
+export function StockResultsTable({
   products,
   productProviders,
   allProvidersSelected,
@@ -64,136 +69,9 @@ export function MobileStockCards({
   const t = dictionary.providers;
 
   return (
-    <div className="space-y-3 md:hidden">
-      {products.length === 0 ? (
-        <p className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground/80">
-          {t.noMatch}
-        </p>
-      ) : (
-        products.map((product) => {
-          const productProvider = productProviders.get(product.id);
-          if (!productProvider) return null;
-          const tag = detectPlanOfferTag(product.planName, product.productId);
-          const availability = resolveStockAvailability(
-            product.inStock,
-            product.availabilitySource,
-          );
-          const ramLabel = formatRam(product.ramMb, dictionary.common.na);
-          const storageLabel = product.storageGb
-            ? `${product.storageGb} GB ${product.storageType || ''}`.trim()
-            : dictionary.common.na;
-
-          return (
-            <article
-              key={product.id}
-              className="rounded-lg border border-border bg-card p-4"
-            >
-              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 space-y-1">
-                  <Link
-                    href={`/provider/${productProvider.slug}/${encodeURIComponent(product.productId)}`}
-                    className="break-words font-medium text-foreground hover:text-stock"
-                  >
-                    {product.planName}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">
-                    {allProvidersSelected ? `${productProvider.name} · ` : ''}
-                    {product.location} · {categoryLabel(product.category, dictionary.category)}
-                    {product.lineType ? ` · ${lineTypeLabel(product.lineType, t.standardLine)}` : ''}
-                  </p>
-                </div>
-                <StockBadge
-                  inStock={product.inStock}
-                  availabilitySource={product.availabilitySource}
-                />
-              </div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <div>
-                  <dt className="inline text-muted-foreground/70">{t.cpu} </dt>
-                  <dd className="inline font-mono tabular-nums text-foreground/80">
-                    {product.cpu || dictionary.common.na}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground/70">{t.ram} </dt>
-                  <dd className="inline font-mono tabular-nums text-foreground/80">{ramLabel}</dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground/70">{t.storage} </dt>
-                  <dd className="inline font-mono tabular-nums text-foreground/80">{storageLabel}</dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground/70">{t.bandwidth} </dt>
-                  <dd className="inline font-mono tabular-nums text-foreground/80">
-                    {formatBandwidth(product.bandwidthTb, product.bandwidthLabel, locale)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="inline text-muted-foreground/70">{t.ipv4} </dt>
-                  <dd className="inline font-mono text-foreground/80">
-                    {formatIpv4(product.ipv4, locale)}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <OfferBadge tag={tag} offerTag={dictionary.offerTag} />
-                  <span className="font-mono tabular-nums text-stock">
-                    {formatMonthlyEquivalent(product, locale)}
-                    {product.priceCents > 0 && product.billingCycle !== 'monthly' && (
-                      <span className="ml-1 text-muted-foreground/70">
-                        ({formatPrice(product, locale)} {product.currency} {dictionary.common.billed})
-                      </span>
-                    )}
-                  </span>
-                </div>
-              </dl>
-              <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                {product.orderUrl && availability === 'in' ? (
-                  <a
-                    href={getProductOrderUrl(productProvider.slug, product.productId)}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow sponsored"
-                    className="font-medium text-stock hover:text-stock-strong"
-                  >
-                    {dictionary.common.order}
-                  </a>
-                ) : availability !== 'in' ? (
-                  <a
-                    href={botSubscribeUrl(productProvider.slug)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sky-600 hover:text-sky-500 dark:text-sky-300"
-                  >
-                    {dictionary.common.notifyMe}
-                  </a>
-                ) : null}
-                <Link
-                  href={`/provider/${productProvider.slug}/${encodeURIComponent(product.productId)}`}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {dictionary.common.details}
-                </Link>
-              </div>
-            </article>
-          );
-        })
-      )}
-    </div>
-  );
-}
-
-export function DesktopStockTable({
-  products,
-  productProviders,
-  allProvidersSelected,
-  locale,
-  dictionary,
-}: StockResultsProps): React.JSX.Element {
-  const t = dictionary.providers;
-
-  return (
-    <div className="hidden overflow-x-auto rounded-lg border border-border [-webkit-overflow-scrolling:touch] md:block">
-      <table className="min-w-[1060px] w-full text-sm">
-        <thead className="bg-card text-left text-muted-foreground">
+    <div className="md:overflow-x-auto md:rounded-lg md:border md:border-border md:[-webkit-overflow-scrolling:touch]">
+      <table className="block w-full text-sm md:table md:min-w-[1060px]">
+        <thead className="hidden bg-card text-left text-muted-foreground md:table-header-group">
           <tr className="border-b border-border">
             <th className="px-3 py-2.5">{t.plan}</th>
             <th className="px-3 py-2.5">{t.type}</th>
@@ -212,10 +90,13 @@ export function DesktopStockTable({
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="block space-y-3 md:table-row-group md:space-y-0">
           {products.length === 0 ? (
-            <tr>
-              <td colSpan={13} className="px-4 py-8 text-center text-muted-foreground/80">
+            <tr className="block md:table-row">
+              <td
+                colSpan={13}
+                className="block rounded-lg border border-border bg-card px-4 py-8 text-center text-muted-foreground/80 md:table-cell md:rounded-none md:border-0 md:bg-transparent"
+              >
                 {t.noMatch}
               </td>
             </tr>
@@ -228,13 +109,18 @@ export function DesktopStockTable({
                 product.inStock,
                 product.availabilitySource,
               );
+              const detailHref = `/provider/${productProvider.slug}/${encodeURIComponent(product.productId)}`;
+              const storageLabel = product.storageGb
+                ? `${product.storageGb} GB ${product.storageType || ''}`.trim()
+                : dictionary.common.na;
+
               return (
-                <tr key={product.id} className="border-b border-border/60 bg-background">
-                  <td className="px-3 py-2.5 font-medium text-foreground">
-                    <Link
-                      href={`/provider/${productProvider.slug}/${encodeURIComponent(product.productId)}`}
-                      className="hover:text-stock"
-                    >
+                <tr
+                  key={product.id}
+                  className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-lg border border-border bg-card p-4 md:table-row md:rounded-none md:border-0 md:border-b md:border-border/60 md:bg-background md:p-0"
+                >
+                  <td className="order-1 col-span-2 block font-medium text-foreground md:table-cell md:px-3 md:py-2.5">
+                    <Link href={detailHref} className="break-words hover:text-stock">
                       {product.planName}
                     </Link>
                     {allProvidersSelected && (
@@ -243,11 +129,15 @@ export function DesktopStockTable({
                       </div>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">
+                  <td className="order-4 block text-xs text-muted-foreground md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 text-muted-foreground/70 md:hidden">{t.type}</span>
                     {categoryLabel(product.category, dictionary.category)}
                   </td>
-                  <td className="px-3 py-2.5 text-foreground/80">{product.location}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-foreground/80">
+                  <td className="order-3 col-span-2 block text-xs text-muted-foreground md:table-cell md:px-3 md:py-2.5 md:text-sm md:text-foreground/80">
+                    {product.location}
+                  </td>
+                  <td className="order-5 block text-xs text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 text-muted-foreground/70 md:hidden">{t.line}</span>
                     <span
                       className={
                         product.lineType
@@ -258,27 +148,30 @@ export function DesktopStockTable({
                       {lineTypeLabel(product.lineType, t.standardLine)}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground/80">
+                  <td className="order-6 block font-mono text-xs tabular-nums text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 font-sans text-muted-foreground/70 md:hidden">{t.cpu}</span>
                     {product.cpu || dictionary.common.na}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground/80">
+                  <td className="order-7 block font-mono text-xs tabular-nums text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 font-sans text-muted-foreground/70 md:hidden">{t.ram}</span>
                     {formatRam(product.ramMb, dictionary.common.na)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground/80">
-                    {product.storageGb
-                      ? `${product.storageGb} GB ${product.storageType || ''}`.trim()
-                      : dictionary.common.na}
+                  <td className="order-8 block font-mono text-xs tabular-nums text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 font-sans text-muted-foreground/70 md:hidden">{t.storage}</span>
+                    {storageLabel}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground/80">
+                  <td className="order-9 block font-mono text-xs tabular-nums text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 font-sans text-muted-foreground/70 md:hidden">{t.bandwidth}</span>
                     {formatBandwidth(product.bandwidthTb, product.bandwidthLabel, locale)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-foreground/80">
+                  <td className="order-10 block font-mono text-xs text-foreground/80 md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
+                    <span className="mr-1 font-sans text-muted-foreground/70 md:hidden">{t.ipv4}</span>
                     {formatIpv4(product.ipv4, locale)}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="order-11 block md:table-cell md:px-3 md:py-2.5">
                     <OfferBadge tag={tag} offerTag={dictionary.offerTag} />
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono tabular-nums text-stock">
+                  <td className="order-12 col-span-2 block pt-1 font-mono tabular-nums text-stock md:table-cell md:whitespace-nowrap md:px-3 md:py-2.5">
                     <div>{formatMonthlyEquivalent(product, locale)}</div>
                     {product.priceCents > 0 && product.billingCycle !== 'monthly' && (
                       <div className="text-xs text-muted-foreground/70">
@@ -286,13 +179,13 @@ export function DesktopStockTable({
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="order-2 col-span-2 block md:table-cell md:px-3 md:py-2.5">
                     <StockBadge
                       inStock={product.inStock}
                       availabilitySource={product.availabilitySource}
                     />
                   </td>
-                  <td className="sticky right-0 z-10 whitespace-nowrap border-l border-border/60 bg-background px-3 py-2.5">
+                  <td className="order-[13] col-span-2 mt-1 flex flex-wrap items-center gap-3 border-t border-border/50 pt-2.5 text-sm md:sticky md:right-0 md:z-10 md:mt-0 md:table-cell md:whitespace-nowrap md:border-t-0 md:border-l md:border-border/60 md:bg-background md:px-3 md:py-2.5">
                     {product.orderUrl && availability === 'in' ? (
                       <a
                         href={getProductOrderUrl(productProvider.slug, product.productId)}
@@ -312,8 +205,14 @@ export function DesktopStockTable({
                         {dictionary.common.notifyMe}
                       </a>
                     ) : (
-                      <span className="text-muted-foreground/70">—</span>
+                      <span className="hidden text-muted-foreground/70 md:inline">—</span>
                     )}
+                    <Link
+                      href={detailHref}
+                      className="text-muted-foreground hover:text-foreground md:hidden"
+                    >
+                      {dictionary.common.details}
+                    </Link>
                   </td>
                 </tr>
               );

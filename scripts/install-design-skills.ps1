@@ -60,11 +60,14 @@ foreach ($pkg in $Packages) {
 # Avoid colliding with the global tech-design /design skill.
 $designPath = Join-Path $Root ".agents/skills/design"
 $toolkitPath = Join-Path $Root ".agents/skills/design-toolkit"
-if ((Test-Path $designPath) -and -not (Test-Path $toolkitPath)) {
+if (Test-Path $designPath) {
+  if (Test-Path $toolkitPath) {
+    Remove-Item -Recurse -Force $toolkitPath
+  }
   Rename-Item $designPath "design-toolkit"
   $skillMd = Join-Path $toolkitPath "SKILL.md"
   if (Test-Path $skillMd) {
-    (Get-Content $skillMd -Raw) -replace 'name: design', 'name: design-toolkit' |
+    (Get-Content $skillMd -Raw) -replace '(?m)^name:\s*design\s*$', 'name: design-toolkit' |
       Set-Content $skillMd -NoNewline
   }
   Write-Host "RENAME design -> design-toolkit"

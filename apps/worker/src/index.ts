@@ -26,6 +26,7 @@ import {
   buildQueueOptions,
   buildSchedulerJobOptions,
   buildWorkerRetentionOptions,
+  pruneQueueHistory,
 } from './queue-options.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'info' });
@@ -47,6 +48,22 @@ async function bootstrap(): Promise<void> {
   const queue = new Queue(QUEUE_NAME, queueOptions);
   const offerQueue = new Queue(OFFER_QUEUE_NAME, queueOptions);
   const maintenanceQueue = new Queue(MAINTENANCE_QUEUE_NAME, queueOptions);
+
+  const allQueues = [queue, offerQueue, maintenanceQueue] as const;
+  const pruneAllQueues = async (phase: 'startup' | 'maintenance'): Promise<void> => {
+    for (const targetQueue of allQueues) {
+      try {
+        const result = await pruneQueueHistory(targetQueue);
+        if (result.completedRemoved > 0 || result.failedRemoved > 0 || result.eventsTrimmed > 0) {
+          logger.info({ phase, ...result }, 'Pruned historical BullMQ queue entries');
+        }
+      } catch (err) {
+        logger.warn({ phase, queue: targetQueue.name, err }, 'Failed to prune BullMQ queue history');
+      }
+    }
+  };
+
+  await pruneAllQueues('startup');
 
   await maintenanceQueue.upsertJobScheduler(
     'delete-expired-stock-checks',
@@ -258,6 +275,7 @@ async function bootstrap(): Promise<void> {
 
       const summary = await runDataRetention();
       logger.info(summary, 'Data retention complete');
+      await pruneAllQueues('maintenance');
     },
     { connection, ...workerRetention, concurrency: 1 },
   );

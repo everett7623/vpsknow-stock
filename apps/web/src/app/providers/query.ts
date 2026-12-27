@@ -41,7 +41,7 @@ export interface SpecPresets {
   disk: ReadonlyArray<{ value: string; label: string }>;
 }
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 30;
 
 export function hasProviderQueryParams(params: SearchParams): boolean {
   return Object.entries(params).some(([key, value]) => {

@@ -19,7 +19,7 @@ import {
   parseStock,
   type SearchParams,
 } from './query';
-import { DesktopStockTable, MobileStockCards } from './stock-results';
+import { StockResultsTable } from './stock-results';
 
 export const dynamic = 'force-dynamic';
 
@@ -337,15 +337,7 @@ export default async function ProvidersPage({
                 dictionary={dictionary}
               />
 
-              <MobileStockCards
-                products={pagedProducts}
-                productProviders={productProviders}
-                allProvidersSelected={allProvidersSelected}
-                locale={locale}
-                dictionary={dictionary}
-              />
-
-              <DesktopStockTable
+              <StockResultsTable
                 products={pagedProducts}
                 productProviders={productProviders}
                 allProvidersSelected={allProvidersSelected}

@@ -137,19 +137,20 @@ docker compose -f docker-compose.production.yml logs -f worker
 
 Monitoring allowlist: **33 active** providers (shared `MONITORED_PROVIDERS` drives seed + worker + bot; includes VMRack `/pricing` Nuxt JSON parser and Yinnet 荫云 15-category WHMCS).
 VMISS is website-inactive; restocks are ingested from a public TG preview into `@vpsknow_offers` with our aff links.
-Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCloud, Juhost, DigitalVirt, Tudcloud, OrangeVPS), VMRack restored, Next.js `15.5.29` + zero prod audit vulnerabilities, GitHub Actions CI, `/offers` pagination & body truncation, modular `/providers` with sticky Action column, mobile header & locale price fixes, and Caddy/container/offbox security hardening.
+Recent polish on `main`: T0 WHMCS expansion (+6 live providers: HostDare, AkkoCloud, Juhost, DigitalVirt, Tudcloud, OrangeVPS), VMRack restored, Next.js `15.5.29` + security overrides (`parse5` / `cron-parser` patched; `domutils@3.2.2` held pending upstream `cheerio` / `cheerio-select` v4 support), GitHub Actions CI, `/offers` pagination & body truncation, single-pass responsive `/providers` (`PAGE_SIZE = 30`, explicit Prisma `select`, sticky Action column), BullMQ retention caps (`7a4abfc`) + startup/maintenance history pruning, per-provider proxy env wiring (`HOSTDARE_PROXY_URL`, `AKKOCLOUD_PROXY_URL`, `JUHOST_PROXY_URL`, `ALPHAVPS_PROXY_URL`, `KUROIT_PROXY_URL`, `YINNET_PROXY_URL`), mobile header & locale price fixes, and Caddy/container/offbox security hardening.
 
 ### Remaining
 - [ ] 24h stability test run
 - [ ] Live end-to-end integration / false-positive rate check
 - [x] VMISS TG-preview restock ingest (site hidden; push via our restock template + aff)
-- [ ] CF-blocked adapters (need proxy egress): HighEndNetwork, AlphaVPS (`ALPHAVPS_PROXY_URL`, aff=756 active), Kuroit (`KUROIT_PROXY_URL`, aff=397 active), Haruka Network (`HARUKA_PROXY_URL`, adapter ready, aff=51 active)
+- [ ] CF/WAF-blocked or IP-restricted adapters (need proxy egress in prod `.env`): HostDare (`HOSTDARE_PROXY_URL`), RfcHost (`RFCHOST_PROXY_URL`), AkkoCloud (`AKKOCLOUD_PROXY_URL`), Juhost (`JUHOST_PROXY_URL`), HighEndNetwork, AlphaVPS (`ALPHAVPS_PROXY_URL`, aff=756 active), Kuroit (`KUROIT_PROXY_URL`, aff=397 active), Haruka Network (`HARUKA_PROXY_URL`, adapter ready, aff=51 active)
 - [ ] Deferred providers re-onboarding plan (see `docs/TASKS.md`): Alwyzon (HostBill + real affId), Clouvider (new console/API), Onidel (custom cloud portal), HNCloud (dynamic promo page discovery)
 - [ ] Future provider expansion backlog (next reminder, see `docs/TASKS.md`): Batch 2 T1 (`RareCloud`, `HostSlick`, `Layer.ae`, `Ethernet Servers`, `DesiVPS`, `Wap.ac`, `Lite.moe`, `Wawo`, `FxTransit`, `NNC.sh`, `DogYun`, `GigsGigsCloud`, `HostHatch`), Batch 3 Dual-ISP (`SixtyNet`, `NovixLink`, `WePC`, `AaITR`), Batch 4 External AFF (`JustHost.asia/JustG`, `Time4VPS`, `Aeza`, `HostUS`, `HostEONS`, `Linveo`, `Namecrane`, `Shock Hosting`)
 
 ### Known Issues & Operational Lessons (2026-12 Audit)
 - **Disk exhaustion (2026-12-08 P0)**: Root `/` on the 40 GB VPS hit 100% due to accumulated unused Docker images (11.44 GB reclaimable), local `backups/` + repo (`/opt/vpsknow/vpsknow-stock` 8.6 GB), and 30-day `stock_checks` retention (4.52 GB volumes), causing PostgreSQL `unhealthy` and site-wide 500/503. Mitigated in code (`STOCK_CHECK_RETENTION_DAYS = 14`, `./scripts/cleanup-disk.sh`); ensure weekly cron is enabled on VPS.
-- **Production deploy sync**: Ensure live production containers are rebuilt from latest `main` so Next.js `15.5.29`, `/llms.txt`, `/offers` pagination, 14-day retention, and all 32 `/go/{slug}` links are active online.
+- **Redis BullMQ OOM prevention (2026-12-25/27)**: BullMQ queues now bound `removeOnComplete` (500 / 24h), `removeOnFail` (500 / 7d), and event stream length (`1000`), and prune expired historical jobs on worker startup and daily maintenance.
+- **Production deploy sync**: Ensure live production containers are rebuilt from latest `main` so zero-vuln deps, BullMQ retention/pruning, `/providers` query & HTML slimming, and per-provider proxy env wiring are active online.
 
 ---
 

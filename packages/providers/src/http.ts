@@ -62,6 +62,9 @@ export function resolveProviderProxyUrl(provider: string): string | undefined {
       haruka: 'HARUKA_PROXY_URL',
       harukanetwork: 'HARUKA_PROXY_URL',
       yinnet: 'YINNET_PROXY_URL',
+      hostdare: 'HOSTDARE_PROXY_URL',
+      akkocloud: 'AKKOCLOUD_PROXY_URL',
+      juhost: 'JUHOST_PROXY_URL',
     };
     return proxyProviders[slug];
   })();

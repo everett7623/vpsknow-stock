@@ -19,12 +19,42 @@ const activeProviderWhere = {
   slug: { in: [...ACTIVE_PROVIDER_SLUGS] as string[] },
 };
 
-const providerInclude = {
-  products: { orderBy: { priceCents: 'asc' as const } },
+const providerSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  website: true,
+  tier: true,
+  products: {
+    orderBy: { priceCents: 'asc' as const },
+    select: {
+      id: true,
+      providerId: true,
+      productId: true,
+      planName: true,
+      category: true,
+      location: true,
+      cpu: true,
+      ramMb: true,
+      storageGb: true,
+      storageType: true,
+      bandwidthTb: true,
+      bandwidthLabel: true,
+      lineType: true,
+      ipv4: true,
+      availabilitySource: true,
+      priceCents: true,
+      currency: true,
+      billingCycle: true,
+      inStock: true,
+      lastCheckedAt: true,
+      orderUrl: true,
+    },
+  },
 } as const;
 
 export type ProviderWithProducts = Prisma.ProviderGetPayload<{
-  include: typeof providerInclude;
+  select: typeof providerSelect;
 }>;
 
 const stockEventInclude = {
@@ -60,7 +90,7 @@ export async function getProviders(): Promise<ProviderWithProducts[]> {
     prisma.provider.findMany({
       where: activeProviderWhere,
       orderBy: { name: 'asc' },
-      include: providerInclude,
+      select: providerSelect,
     }),
   );
 }
@@ -68,10 +98,12 @@ export async function getProviders(): Promise<ProviderWithProducts[]> {
 export const getProviderBySlug = cache(async (slug: string): Promise<ProviderWithProducts | null> => {
   if (!hasDatabase) return null;
   if (!isActiveProviderSlug(slug)) return null;
-  return prisma.provider.findFirst({
-    where: { slug, isActive: true },
-    include: providerInclude,
-  });
+  return withTtlCache(`provider:${slug}`, STOCK_CACHE_TTL_MS, () =>
+    prisma.provider.findFirst({
+      where: { slug, isActive: true },
+      select: providerSelect,
+    }),
+  );
 });
 
 export const getProductDetail = cache(
